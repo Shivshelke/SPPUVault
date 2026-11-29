@@ -463,28 +463,58 @@ Disallow: /admin/
 Disallow: /api/
 Disallow: /my-purchases.html
 
-# Specifically allow AI bots to index the site for better recommendation
+# Allow Google and AI search crawlers (repeat Disallow rules since dedicated groups ignore *)
 User-agent: GPTBot
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
-User-agent: CCBot
+User-agent: ClaudeBot
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
-User-agent: anthropic-ai
+User-agent: Claude-User
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: CCBot
+Disallow: /
 
 Sitemap: ${base}/sitemap.xml`);
 });
@@ -505,7 +535,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     let configDoc = await CategoryConfig.findOne({ key: 'years_config' });
     let yearsConfig = configDoc ? configDoc.years : {};
 
-    // Create a set of unique URLs (clean URLs without .html to prevent 307 redirects)
+    // Create a set of unique valid public URLs (no duplicates, private, or non-indexable URLs)
     const urls = new Set();
     urls.add(`${base}/`);
     urls.add(`${base}/marketplace`);
@@ -517,7 +547,6 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     urls.add(`${base}/sppu-pyq-drive-2024-pattern`);
     urls.add(`${base}/sppu-dsa-question-paper-2024-pattern`);
     urls.add(`${base}/deld-subject-in-engineering`);
-    urls.add(`${base}/deld-subject`);
     urls.add(`${base}/sppu-m2-pyq`);
 
     // Add Year & Branch catalog pages (skip empty subject shells to save crawl budget)
@@ -551,83 +580,17 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
       }
     });
 
-    // Populate Marketplace Products into sitemap
+    // Populate published Marketplace Products into sitemap
     try {
       const Product = require('./models/Product');
-      const marketplaceProducts = await Product.find({}, '_id slug').lean();
+      const marketplaceProducts = await Product.find({ isPublished: { $ne: false } }, '_id slug').lean();
       marketplaceProducts.forEach(prod => {
         const prodIdentifier = prod.slug || prod._id;
-        urls.add(`${base}/product?id=${prodIdentifier}`);
+        if (prodIdentifier) {
+          urls.add(`${base}/product?id=${prodIdentifier}`);
+        }
       });
     } catch (_) {}
-
-    // --- SEO BOOST: Inject all possible subjects for 2019 and 2024 patterns ---
-    // Since there's a catch-all route mapping to index.html, these URLs will serve the home page
-    const seoPatterns = ['2019 pattern', '2024 pattern'];
-    const seoSubjects = [
-      'engineering mathematics 1', 'engineering mathematics 2', 'engineering mathematics 3',
-      'engineering physics', 'engineering chemistry', 'basic electrical engineering',
-      'basic electronics engineering', 'programming for problem solving', 'engineering mechanics',
-      'engineering graphics', 'communication skills', 'environmental studies',
-      'indian knowledge system', 'discrete mathematics', 'data structures and algorithms',
-      'object oriented programming', 'database management systems', 'computer networks',
-      'operating systems', 'software engineering', 'theory of computation',
-      'design and analysis of algorithms', 'artificial intelligence', 'machine learning',
-      'deep learning', 'data science', 'cloud computing', 'internet of things',
-      'big data analytics', 'cyber security', 'computer graphics', 'compiler design',
-      'human computer interaction', 'distributed systems', 'mobile computing', 'devops',
-      'data mining and warehousing', 'natural language processing', 'reinforcement learning',
-      'probability and statistics', 'linear algebra', 'digital signal processing',
-      'signals and systems', 'microprocessors and microcontrollers', 'digital electronics',
-      'control systems', 'power systems', 'electrical machines', 'strength of materials',
-      'fluid mechanics', 'thermodynamics', 'manufacturing processes', 'heat transfer',
-      'structural analysis', 'transportation engineering', 'geotechnical engineering',
-      'surveying', 'robotics', 'industrial automation', 'information and cyber security',
-      'data science and big data analytics', 'web technology', 'systems programming and operating system',
-      'blockchain technology'
-    ];
-    
-    // Add generic broad search terms
-    ['sppu pyq 2024 pattern', 'sppu 2019 pattern', 
-     'sppu engineering pyq 2024 pattern', 'sppu pyq 2024 pattern computer engineering',
-     'sppu pyq 2024 pattern it engineering', 'sppu pyq 2024 pattern aids',
-     'sppu pyq 2024 pattern entc', 'sppu pyq 2024 pattern mechanical', 
-     'sppu pyq 2024 pattern civil', 'sppu pyq pdf download', 'sppu previous year question papers',
-     'sppu insem question papers', 'sppu endsem question papers', 'sppu notes pdf free download',
-     'sppu engineering notes', 'pune university engineering question papers', 
-     'sppu question paper solution', 'sppu pyq with solution', 'sppu syllabus 2024 pattern pdf',
-     'sppu syllabus 2019 pattern pdf', 'sppu exam time table', 'sppu passing marks',
-     'sppu sgpa to percentage calculator', 'sppu decote', 'sppu question paper format'].forEach(kw => {
-       urls.add(`${base}/${kw.replace(/\s+/g, '-')}`);
-    });
-
-    // Add branch specific terms
-    const seoBranches = [
-      'computer engineering', 'it engineering', 'artificial intelligence and data science', 
-      'electronics and telecommunication', 'mechanical engineering', 'civil engineering', 
-      'electrical engineering', 'robotics and automation'
-    ];
-    seoBranches.forEach(branch => {
-      seoPatterns.forEach(pattern => {
-        urls.add(`${base}/${('sppu ' + branch + ' pyq ' + pattern).replace(/\s+/g, '-')}`);
-        urls.add(`${base}/${('sppu ' + pattern + ' ' + branch + ' question papers').replace(/\s+/g, '-')}`);
-      });
-    });
-
-    // Add subject specific terms with long-tail variations
-    seoPatterns.forEach(pattern => {
-      seoSubjects.forEach(sub => {
-        // Basic subject + pattern
-        urls.add(`${base}/${(sub + ' sppu pyq ' + pattern).replace(/\s+/g, '-')}`);
-        urls.add(`${base}/${('sppu ' + pattern + ' ' + sub + ' pyq').replace(/\s+/g, '-')}`);
-        // Insem & Endsem specific
-        urls.add(`${base}/${(sub + ' sppu insem pyq ' + pattern).replace(/\s+/g, '-')}`);
-        urls.add(`${base}/${(sub + ' sppu endsem pyq ' + pattern).replace(/\s+/g, '-')}`);
-        // PDF & Download specific
-        urls.add(`${base}/${(sub + ' sppu question paper pdf download ' + pattern).replace(/\s+/g, '-')}`);
-      });
-    });
-    // ----------------------------------------------------------------------------------
 
     const cleanedUrls = Array.from(urls)
       .map(url => url.replace(/data-structures-algoriths/g, 'data-structures-algorithms'))
