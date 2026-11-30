@@ -115,9 +115,58 @@
     .drive-stats-strip {
       display: flex;
       justify-content: center;
-      gap: 1.5rem;
+      gap: 0.75rem;
       flex-wrap: wrap;
-      margin-bottom: 2.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .drive-hero-cta {
+      display: flex;
+      justify-content: center;
+      margin: 0 auto 2rem;
+    }
+    .drive-home-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.9rem 1.75rem;
+      background: var(--accent);
+      color: #ffffff !important;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1rem;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .drive-home-btn:hover {
+      background: var(--accent-hover, #1d4ed8);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.36);
+    }
+    @media (max-width: 640px) {
+      .drive-container {
+        padding: 1rem 0.9rem 3.5rem;
+      }
+      .drive-hero {
+        padding: 1.75rem 0.25rem 1.25rem;
+      }
+      .drive-stats-strip {
+        gap: 0.5rem;
+      }
+      .stat-pill {
+        padding: 0.45rem 0.9rem;
+        font-size: 0.8rem;
+      }
+      .drive-home-btn {
+        width: 100%;
+        max-width: 340px;
+        padding: 0.95rem 1.25rem;
+        font-size: 0.96rem;
+      }
+      .search-filter-box {
+        margin-bottom: 1.75rem;
+      }
     }
     .stat-pill {
       background: rgba(255, 255, 255, 0.03);
@@ -295,27 +344,35 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="nav-container">
-      <div class="logo-area">
-        <a href="/" class="brand-logo" style="display:flex; align-items:center; gap:8px; text-decoration:none;">
-          <img src="/logo-icon.png" alt="SPPUVault" width="30" height="30" style="object-fit:contain; border-radius:6px;">
-          <span class="brand-name">SPPUVault</span>
-        </a>
-      </div>
-      <nav class="nav-links-desktop">
-        <a href="/" class="nav-link">Catalog</a>
-        <a href="/sppu-pyq-drive-2024-pattern" class="nav-link active" style="color:var(--accent);font-weight:700;">2024 Drive</a>
-        <a href="/marketplace.html" class="nav-link">Pro Marketplace</a>
-        <a href="/student-login.html" class="nav-link">Student Portal</a>
-      </nav>
+  <nav class="nav">
+    <a href="/" class="nav-brand" style="text-decoration:none; color:inherit;">
+      <img src="/logo-icon.png" alt="SPPUVault" class="nav-logo-img" width="30" height="30">
+      <span>SPPUVault</span>
+      <span class="brand-badge">2024</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/sppu-pyq-drive-2024-pattern" class="active">2024 Drive</a>
+      <a href="/marketplace">Marketplace</a>
+      <a href="/sgpa-calculator">SGPA Calculator</a>
+      <button onclick="toggleTheme()" class="btn-ghost theme-toggle" title="Toggle Theme" style="margin-left:4px;"><span class="theme-icon">☀️</span></button>
     </div>
-  </header>
+    <button class="hamburger" id="hamburger" onclick="document.getElementById('navLinks').classList.toggle('mobile-open'); this.classList.toggle('open');" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
 
   <main class="drive-container">
     <div class="drive-hero">
       <h1>Complete SPPU PYQ Drive — All Subjects, One Link <span class="accent">(2024 Pattern)</span></h1>
       <p>Looking for a complete SPPU PYQ Drive for the latest 2024 Pattern? Here is the entire verified collection of Pune University Insem and Endsem papers across all engineering branches in one central archive. Every paper is 100% authentic and ready for direct download.</p>
+
+      <div class="drive-hero-cta">
+        <a href="/#years" class="drive-home-btn">
+          <span>🎓 Go to Your Year &amp; Branch</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
       
       <div class="drive-stats-strip">
         <div class="stat-pill">📚 Total Papers: <span>78</span></div>
