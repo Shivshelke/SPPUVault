@@ -392,10 +392,10 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
     html = html.replace(/<title>[^<]+<\/title>/g, `<title>${prodTitle}</title>`);
     html = html.replace(/<link rel="canonical" href="[^"]*"/g, `<link rel="canonical" href="${prodUrl}"`);
     html = html.replace(/<meta name="description" content="[^"]*"/g, `<meta name="description" content="${prodDesc}"`);
-    html = html.replace(/<meta property="og:title" content="[^"]*"/g, `<meta property="og:title" content="${prodTitle}">`);
-    html = html.replace(/<meta property="og:description" content="[^"]*"/g, `<meta property="og:description" content="${prodDesc}">`);
-    html = html.replace(/<meta property="og:image" content="[^"]*"/g, `<meta property="og:image" content="${prodImage}">`);
-    html = html.replace(/<meta property="og:url" content="[^"]*"/g, `<meta property="og:url" content="${prodUrl}">`);
+    html = html.replace(/<meta property="og:title" content="[^"]*"/g, `<meta property="og:title" content="${prodTitle}"`);
+    html = html.replace(/<meta property="og:description" content="[^"]*"/g, `<meta property="og:description" content="${prodDesc}"`);
+    html = html.replace(/<meta property="og:image" content="[^"]*"/g, `<meta property="og:image" content="${prodImage}"`);
+    html = html.replace(/<meta property="og:url" content="[^"]*"/g, `<meta property="og:url" content="${prodUrl}"`);
     
     const schemaTag = `\n  <script type="application/ld+json">\n  ${JSON.stringify(productSchema, null, 2)}\n  </script>\n`;
     html = html.replace('</head>', `${schemaTag}</head>`);
