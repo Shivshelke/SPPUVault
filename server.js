@@ -1045,13 +1045,25 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       ? `Download Savitribai Phule Pune University (SPPU) Previous Year Question Papers (PYQs) for ${formattedSubject} (${formattedBranch || 'First Year'}). Access free PDF downloads for 2024 Pattern and 2019 Pattern Insem & Endsem exams.`
       : `Browse all Pune University (SPPU) Engineering Previous Year Question Papers for ${formattedBranch || formattedYear + ' Year'}. Download branch-wise question papers.`;
 
+    const crawlerSubjectLabel = formattedSubject || formattedBranch || `${formattedYear} Year`;
     const crawlerContent = `
   <div id="seo-crawler-content" class="seo-crawler-container">
-    <h2>SPPU ${formattedSubject || formattedBranch || formattedYear + ' Year'} Previous Year Question Papers (PYQ)</h2>
-    <h3>Savitribai Phule Pune University Exam Papers PDF Download</h3>
+    <h2>SPPU ${crawlerSubjectLabel} Previous Year Question Papers (PYQ)</h2>
+    <h3>Savitribai Phule Pune University (2024 &amp; 2025 Pattern) PDF Download</h3>
     <p>${seoIntroText}</p>
     ${dsaTableHtml}
     ${listHtml}
+    <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(148,163,184,0.2);">
+      <h3>SPPU 2024 &amp; 2025 Pattern (NEP) Exam Pattern &amp; Passing Rules</h3>
+      <ul>
+        <li><strong>In-Semester Exam (In-Sem):</strong> 30 Marks (Units 1 &amp; 2).</li>
+        <li><strong>End-Semester Exam (End-Sem):</strong> 70 Marks (Units 3 to 6). Minimum <strong>28/70</strong> required in End-Sem.</li>
+        <li><strong>Total Passing Marks:</strong> Minimum <strong>40/100</strong> combined (In-Sem + End-Sem).</li>
+      </ul>
+      <h3>Frequently Asked Questions</h3>
+      <p><strong>How to download SPPU ${crawlerSubjectLabel} PYQs?</strong> Click any paper above to download the free PDF directly without login, or explore the <a href="/sppu-pyq-drive-2024-pattern">Complete 2024 &amp; 2025 PYQ Drive</a>.</p>
+      <p><strong>Need solved micro papers, topper notes, or SGPA calculation?</strong> Visit <a href="/marketplace">SPPUVault Marketplace</a>, check <a href="/articles">SPPU Study Guides</a>, or use the <a href="/sgpa-calculator">SPPU SGPA Calculator</a>.</p>
+    </div>
   </div>
 `;
     html = html.replace('<div id="seo-crawler-content" class="seo-crawler-container"></div>', crawlerContent);
