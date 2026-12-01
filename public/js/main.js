@@ -280,11 +280,37 @@ async function init() {
 
   // Load Config
   try {
-    const configRes = await fetch('/api/config');
-    CONFIG = await configRes.json();
+    await loadConfigSafe();
     populateKeywords();
     await handleUrlRouting();
   } catch (e) { console.error('Config load error', e); }
+}
+
+let configLoadPromise = null;
+async function loadConfigSafe() {
+  if (CONFIG && CONFIG.second && CONFIG.first) return CONFIG;
+  if (configLoadPromise) return configLoadPromise;
+  configLoadPromise = (async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch('/api/config');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && (data.first || data.second)) {
+            CONFIG = data;
+            return CONFIG;
+          }
+        }
+      } catch (e) {
+        console.warn('Config fetch retry', attempt + 1, e);
+      }
+      await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+    }
+    return CONFIG;
+  })().finally(() => {
+    configLoadPromise = null;
+  });
+  return configLoadPromise;
 }
 
 let isRouting = false;
@@ -344,7 +370,7 @@ async function handleUrlRouting() {
         return found || null;
       };
 
-      selectYear(year);
+      await selectYear(year);
 
       if (year === 'first' || branchSlug === 'fe') {
         if (subjectSlug) {
@@ -435,7 +461,7 @@ function populateKeywords() {
 }
 
 // ── Year selection ────────────────────────────────────────────────────────────
-function selectYear(year) {
+async function selectYear(year) {
   currentYear = year;
   currentBranch = null;
 
@@ -443,7 +469,12 @@ function selectYear(year) {
     history.pushState(null, '', getSeoUrl(year, null, null));
   }
 
-  const yearData = CONFIG[year];
+  let yearData = CONFIG[year];
+  if (!yearData) {
+    await loadConfigSafe();
+    populateKeywords();
+    yearData = CONFIG[year];
+  }
   if (!yearData) return;
 
   const panel = document.getElementById('browserPanel');
