@@ -666,13 +666,126 @@ app.get('/dsa', (req, res) => {
 app.get('/sppu-pyq-drive-2024-pattern', ensureDbConnected, async (req, res) => {
   try {
     const base = getSiteBaseUrl(req);
+    const File = require('./models/File');
     let html = getStaticFile('sppu-pyq-drive-2024-pattern.html');
+
+    const esc = (str) => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const formatBytes = (bytes) => {
+      if (!bytes || isNaN(bytes)) return 'PDF';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const files = await File.find({ contentType: 'regular' })
+      .sort({ isPinned: -1, uploadDate: -1 })
+      .lean();
+
+    const groups = new Map();
+    for (const f of files) {
+      let groupTitle = 'Other Papers';
+      if (f.year === 'first') {
+        groupTitle = 'First Year (FE) — All Branches';
+      } else if (f.year === 'second') {
+        groupTitle = `Second Year (SE) — ${f.branch || 'Engineering'}`;
+      } else if (f.year === 'third') {
+        groupTitle = `Third Year (TE) — ${f.branch || 'Engineering'}`;
+      } else if (f.year === 'fourth') {
+        groupTitle = `Final Year (BE) — ${f.branch || 'Engineering'}`;
+      }
+      if (!groups.has(groupTitle)) groups.set(groupTitle, []);
+      groups.get(groupTitle).push(f);
+    }
+
+    // Sort groups: FE first, then SE sorted by paper count descending, then TE/BE
+    const sortedGroups = Array.from(groups.entries()).sort((a, b) => {
+      const rank = (t) => t.startsWith('First Year') ? 0 : t.startsWith('Second Year') ? 1 : t.startsWith('Third Year') ? 2 : 3;
+      const diff = rank(a[0]) - rank(b[0]);
+      if (diff !== 0) return diff;
+      return b[1].length - a[1].length;
+    });
+
+    const sectionsHtml = sortedGroups.map(([groupTitle, list]) => {
+      const rowsHtml = list.map(f => {
+        const subject = f.subject || 'Subject';
+        const fileName = f.originalName || `${subject}.pdf`;
+        const patternLabel = f.pattern === '2019' ? '2019 Pattern' : '2024 Pattern';
+        const sizeLabel = formatBytes(f.size);
+        const subjUrl = getSeoUrl(f.year || 'first', f.year === 'first' ? 'FE' : (f.branch || 'Computer Engineering'), subject);
+        const searchStr = `${subject} ${fileName} ${groupTitle}`.toLowerCase();
+        const isGated = f.downloadGate && f.downloadGate.enabled && f.downloadGate.type !== 'none';
+        const actionBtn = isGated
+          ? `<a href="${esc(subjUrl)}" class="btn-dl" title="Unlock &amp; Download PDF">🔓 Open &amp; Download</a>`
+          : `<a href="/api/download/${f._id}" class="btn-dl" download="${esc(fileName)}" title="Direct Download PDF">⬇ Download PDF</a>`;
+
+        return `
+            <tr class="paper-row" data-search="${esc(searchStr)}">
+              <td class="subj-cell"><a href="${esc(subjUrl)}" class="subj-link" title="Open ${esc(subject)} papers">${esc(subject)}</a></td>
+              <td class="file-cell">${esc(fileName)}</td>
+              <td><span class="pattern-tag">${patternLabel}</span></td>
+              <td class="size-cell">${sizeLabel}</td>
+              <td style="text-align:center;">
+                <div class="row-actions">
+                  <a href="${esc(subjUrl)}" class="btn-subj-view" title="View all ${esc(subject)} papers">📂 View All Papers →</a>
+                  ${actionBtn}
+                </div>
+              </td>
+            </tr>`;
+      }).join('');
+
+      return `
+    <div class="drive-category-card">
+      <div class="category-header">
+        <div class="cat-title-wrap">
+          <span class="cat-icon">📁</span>
+          <h2>${esc(groupTitle)}</h2>
+        </div>
+        <span class="badge count-badge">${list.length} Official Papers</span>
+      </div>
+      <div class="papers-table-responsive">
+        <table class="drive-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Exam Paper / File Name</th>
+              <th>Pattern</th>
+              <th>Size</th>
+              <th style="text-align:center;">Direct Download</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+    }).join('\n');
+
+    html = html.replace(
+      /<div class="stat-pill">📚 Total Papers: <span>[^<]*<\/span><\/div>/,
+      `<div class="stat-pill">📚 Total Papers: <span>${files.length}</span></div>`
+    );
+
+    const startMarker = '<div id="driveSectionsWrapper">';
+    const endMarker = '<div class="drive-cta-box">';
+    const startIdx = html.indexOf(startMarker);
+    const endIdx = html.indexOf(endMarker);
+    if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+      html = html.slice(0, startIdx + startMarker.length) + '\n' + sectionsHtml + '\n    </div>\n\n    ' + html.slice(endIdx);
+    }
+
     const directoryHtml = await generateSeoDirectory();
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     html = html.replace(/https:\/\/sppuvault\.com/g, base);
     res.type('html').send(html);
   } catch (err) {
+    console.error('PYQ Drive render error:', err);
     res.type('html').send(getStaticFile('sppu-pyq-drive-2024-pattern.html'));
   }
 });

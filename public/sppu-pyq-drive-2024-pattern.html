@@ -122,6 +122,9 @@
     .drive-hero-cta {
       display: flex;
       justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
       margin: 0 auto 2rem;
     }
     .drive-home-btn {
@@ -129,12 +132,12 @@
       align-items: center;
       justify-content: center;
       gap: 0.6rem;
-      padding: 0.9rem 1.75rem;
+      padding: 0.9rem 1.65rem;
       background: var(--accent);
       color: #ffffff !important;
       text-decoration: none;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.98rem;
       border-radius: 12px;
       box-shadow: 0 6px 20px rgba(37, 99, 235, 0.28);
       transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
@@ -143,6 +146,16 @@
       background: var(--accent-hover, #1d4ed8);
       transform: translateY(-2px);
       box-shadow: 0 10px 26px rgba(37, 99, 235, 0.36);
+    }
+    .drive-home-btn-outline {
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--accent) !important;
+      border: 1.5px solid rgba(37, 99, 235, 0.35);
+      box-shadow: none;
+    }
+    .drive-home-btn-outline:hover {
+      background: rgba(37, 99, 235, 0.15);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16);
     }
     @media (max-width: 640px) {
       .drive-container {
@@ -322,6 +335,31 @@
       box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4);
       background: #4f46e5;
     }
+    .row-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .btn-subj-view {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.9rem;
+      background: rgba(37, 99, 235, 0.08);
+      color: var(--accent) !important;
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-subj-view:hover {
+      background: rgba(37, 99, 235, 0.15);
+    }
     .drive-cta-box {
       margin-top: 4rem;
       background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(168, 85, 247, 0.08));
@@ -340,6 +378,85 @@
       max-width: 600px;
       margin: 0 auto 1.5rem;
       line-height: 1.6;
+    }
+
+    .subj-link {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.15s ease;
+    }
+    .subj-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .subj-link::after {
+      content: "↗";
+      font-size: 0.78em;
+      color: var(--accent);
+      opacity: 0.85;
+    }
+    @media (max-width: 720px) {
+      .papers-table-responsive {
+        overflow-x: visible;
+      }
+      .drive-table,
+      .drive-table tbody,
+      .drive-table tr.paper-row,
+      .drive-table td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .drive-table thead {
+        display: none;
+      }
+      .drive-table tr.paper-row {
+        padding: 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .drive-table tr.paper-row:last-child {
+        border-bottom: none;
+      }
+      .drive-table td {
+        padding: 0.25rem 0;
+        border-bottom: none;
+        text-align: left !important;
+      }
+      .drive-table td.subj-cell {
+        font-size: 1rem;
+        margin-bottom: 0.2rem;
+      }
+      .drive-table td.file-cell {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        word-break: break-word;
+        margin-bottom: 0.45rem;
+      }
+      .drive-table td:nth-child(3),
+      .drive-table td:nth-child(4) {
+        display: inline-block;
+        width: auto;
+        margin-right: 0.65rem;
+        margin-bottom: 0.6rem;
+      }
+      .drive-table td:last-child {
+        margin-top: 0.25rem;
+      }
+      .drive-table .row-actions {
+        width: 100%;
+        gap: 0.5rem;
+      }
+      .drive-table .btn-subj-view,
+      .drive-table .btn-dl {
+        width: 100%;
+        justify-content: center;
+        padding: 0.72rem 1rem;
+        font-size: 0.92rem;
+      }
     }
   </style>
 </head>
@@ -371,6 +488,9 @@
         <a href="/#years" class="drive-home-btn">
           <span>🎓 Go to Your Year &amp; Branch</span>
           <span aria-hidden="true">→</span>
+        </a>
+        <a href="/" class="drive-home-btn drive-home-btn-outline">
+          <span>📚 Get All PYQ &amp; Study Material Free — Click Here</span>
         </a>
       </div>
       
@@ -411,7 +531,7 @@
           <tbody>
             
             <tr class="paper-row" data-search="a syllabus 2024 pattern a syllabus 2024 pattern.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>A Syllabus 2024 pattern</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/a-syllabus-2024-pattern" class="subj-link" title="Open A Syllabus 2024 pattern papers">A Syllabus 2024 pattern</a></td>
               <td class="file-cell">A Syllabus 2024 pattern.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
@@ -423,7 +543,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering images (1).pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">images (1).pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">386.2 KB</td>
@@ -435,7 +555,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee sep 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE Sep 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">258.1 KB</td>
@@ -447,7 +567,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee micro .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE MICRO .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">2.1 MB</td>
@@ -459,7 +579,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee dec - 2025 (b)_pdf.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE Dec - 2025 (B)_pdf.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">137.8 KB</td>
@@ -471,7 +591,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee dec - 2025 (r)_.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE Dec - 2025 (R)_.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">136.6 KB</td>
@@ -483,7 +603,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee jan - 2026 (b).pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE Jan - 2026 (B).pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">179 KB</td>
@@ -495,7 +615,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee feb 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE FEB 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">196 KB</td>
@@ -507,7 +627,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee nov 24.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE Nov 24.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">289.8 KB</td>
@@ -519,7 +639,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee april 25.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electrical-engineering" class="subj-link" title="Open Basic Electrical Engineering papers">Basic Electrical Engineering</a></td>
               <td class="file-cell">BEE April 25.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">88.8 KB</td>
@@ -531,7 +651,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering images.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">images.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">259.1 KB</td>
@@ -543,7 +663,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering bxe sep 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">BXE Sep 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">186.9 KB</td>
@@ -555,7 +675,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering bxe aug 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">BXE AUG 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">259.1 KB</td>
@@ -567,7 +687,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering bxe feb 2026  .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">BXE FEB 2026  .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">253.3 KB</td>
@@ -579,7 +699,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering bxe micro by sppuvault.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">BXE MICRO BY SPPUVault.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">3 MB</td>
@@ -591,7 +711,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering bxe sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">BXE SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">63.7 KB</td>
@@ -603,7 +723,7 @@
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering f.e. bxe 2024 pattern sem 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/basic-electronics-engineering" class="subj-link" title="Open Basic Electronics Engineering papers">Basic Electronics Engineering</a></td>
               <td class="file-cell">F.E. BXE 2024 PATTERN SEM 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">112.9 KB</td>
@@ -615,7 +735,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering chemistry engneering chemistry sem 2 -  2026 2  (b).pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Chemistry</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-chemistry" class="subj-link" title="Open Engineering Chemistry papers">Engineering Chemistry</a></td>
               <td class="file-cell">Engneering chemistry sem 2 -  2026 2  (B).pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1.8 MB</td>
@@ -627,7 +747,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering chemistry ec jan -  2026 2 (r).pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Chemistry</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-chemistry" class="subj-link" title="Open Engineering Chemistry papers">Engineering Chemistry</a></td>
               <td class="file-cell">EC jan -  2026 2 (R).pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1.6 MB</td>
@@ -639,7 +759,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering chemistry engineering chemistry nov 24.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Chemistry</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-chemistry" class="subj-link" title="Open Engineering Chemistry papers">Engineering Chemistry</a></td>
               <td class="file-cell">ENGINEERING CHEMISTRY Nov 24.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">291.2 KB</td>
@@ -651,7 +771,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering chemistry engineering chemistry april 25.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Chemistry</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-chemistry" class="subj-link" title="Open Engineering Chemistry papers">Engineering Chemistry</a></td>
               <td class="file-cell">ENGINEERING CHEMISTRY April 25.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">48 KB</td>
@@ -663,7 +783,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering graphics eg june - 2025 2_.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Graphics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-graphics" class="subj-link" title="Open Engineering Graphics papers">Engineering Graphics</a></td>
               <td class="file-cell">EG June - 2025 2_.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1 MB</td>
@@ -675,7 +795,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering graphics eg dec - 2025 .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Graphics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-graphics" class="subj-link" title="Open Engineering Graphics papers">Engineering Graphics</a></td>
               <td class="file-cell">EG Dec - 2025 .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">380.1 KB</td>
@@ -687,7 +807,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering graphics graphics  sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Graphics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-graphics" class="subj-link" title="Open Engineering Graphics papers">Engineering Graphics</a></td>
               <td class="file-cell">GRAPHICS  SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">107.2 KB</td>
@@ -699,7 +819,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering graphics f.e.  gra 2024 pattern sem 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Graphics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-graphics" class="subj-link" title="Open Engineering Graphics papers">Engineering Graphics</a></td>
               <td class="file-cell">F.E.  GRA 2024 PATTERN SEM 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">370.7 KB</td>
@@ -711,7 +831,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics – i m1 dec - 2025 (b)1 .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mathematics – I</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mathematics-i" class="subj-link" title="Open Engineering Mathematics – I papers">Engineering Mathematics – I</a></td>
               <td class="file-cell">M1 Dec - 2025 (B)1 .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">389.3 KB</td>
@@ -723,7 +843,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics – i m1 dec - 2025 (r) 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mathematics – I</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mathematics-i" class="subj-link" title="Open Engineering Mathematics – I papers">Engineering Mathematics – I</a></td>
               <td class="file-cell">M1 Dec - 2025 (R) 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">354 KB</td>
@@ -735,7 +855,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics – i math 1 sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mathematics – I</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mathematics-i" class="subj-link" title="Open Engineering Mathematics – I papers">Engineering Mathematics – I</a></td>
               <td class="file-cell">MATH 1 SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">156 KB</td>
@@ -747,7 +867,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics – i f.e 2024 pattern sem 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mathematics – I</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mathematics-i" class="subj-link" title="Open Engineering Mathematics – I papers">Engineering Mathematics – I</a></td>
               <td class="file-cell">F.E 2024 PATTERN SEM 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">193.7 KB</td>
@@ -759,7 +879,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics – ii m2 dec - 2025 1 .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mathematics – II</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mathematics-ii" class="subj-link" title="Open Engineering Mathematics – II papers">Engineering Mathematics – II</a></td>
               <td class="file-cell">M2 Dec - 2025 1 .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">472.2 KB</td>
@@ -771,7 +891,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics – ii math 2 sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mathematics – II</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mathematics-ii" class="subj-link" title="Open Engineering Mathematics – II papers">Engineering Mathematics – II</a></td>
               <td class="file-cell">MATH 2 SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">100.7 KB</td>
@@ -783,7 +903,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mechanics em dec - 2025 (r)pdf.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mechanics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mechanics" class="subj-link" title="Open Engineering Mechanics papers">Engineering Mechanics</a></td>
               <td class="file-cell">EM Dec - 2025 (R)pdf.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">876.2 KB</td>
@@ -795,7 +915,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mechanics em dec - 2025 (b)pdf.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mechanics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mechanics" class="subj-link" title="Open Engineering Mechanics papers">Engineering Mechanics</a></td>
               <td class="file-cell">EM Dec - 2025 (B)pdf.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">544.2 KB</td>
@@ -807,7 +927,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mechanics mech sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mechanics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mechanics" class="subj-link" title="Open Engineering Mechanics papers">Engineering Mechanics</a></td>
               <td class="file-cell">MECH SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">345 KB</td>
@@ -819,7 +939,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mechanics f.e. mech  2024 pattern sem 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Mechanics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-mechanics" class="subj-link" title="Open Engineering Mechanics papers">Engineering Mechanics</a></td>
               <td class="file-cell">F.E. MECH  2024 PATTERN SEM 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">657.5 KB</td>
@@ -831,7 +951,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics physics sep 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">PHYSICS Sep 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">334.8 KB</td>
@@ -843,7 +963,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics ep dec - 2025 2.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">EP Dec - 2025 2.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1.8 MB</td>
@@ -855,7 +975,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics most imp topicquestions physics 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">MOST IMP TOPICQUESTIONS PHYSICS 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">66.9 KB</td>
@@ -867,7 +987,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics phy micro.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">Phy micro.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">3.9 MB</td>
@@ -879,7 +999,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics physics 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">PHYSICS 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">7.9 KB</td>
@@ -891,7 +1011,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics phy april 25.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">phy April 25.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">92.1 KB</td>
@@ -903,7 +1023,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering physics phy nov 24.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/engineering-physics" class="subj-link" title="Open Engineering Physics papers">Engineering Physics</a></td>
               <td class="file-cell">phy Nov 24.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">296.2 KB</td>
@@ -915,7 +1035,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages fpl sep 2026 sppuvault.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">FPL SEP 2026 SPPUVault.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">192.5 KB</td>
@@ -927,7 +1047,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages all units wise ( fpl) micro.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">All units wise ( FPL) micro.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">3.7 MB</td>
@@ -939,7 +1059,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages fpl micro by karan june 2026 (1)_protected.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">FPL MICRO BY KARAN JUNE 2026 (1)_protected.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">435.6 KB</td>
@@ -951,7 +1071,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages fpl dec - 2025 (r)2.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">FPL Dec - 2025 (R)2.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">288.6 KB</td>
@@ -963,7 +1083,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages fpl dec - 2025 (b)2 (1).pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">FPL Dec - 2025 (B)2 (1).pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">236.8 KB</td>
@@ -975,7 +1095,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages fpl sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">FPL SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">89 KB</td>
@@ -987,7 +1107,7 @@
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages f.e. fpl 2024 pattern sem 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/fundamentals-of-programming-languages" class="subj-link" title="Open Fundamentals of Programming Languages papers">Fundamentals of Programming Languages</a></td>
               <td class="file-cell">F.E. FPL 2024 PATTERN SEM 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">108.6 KB</td>
@@ -999,7 +1119,7 @@
             </tr>
             
             <tr class="paper-row" data-search="programming and problem solving pps sep 2026 .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Programming and Problem Solving</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/programming-and-problem-solving" class="subj-link" title="Open Programming and Problem Solving papers">Programming and Problem Solving</a></td>
               <td class="file-cell">PPS SEP 2026 .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">334.3 KB</td>
@@ -1011,7 +1131,7 @@
             </tr>
             
             <tr class="paper-row" data-search="programming and problem solving pps 2026.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Programming and Problem Solving</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/programming-and-problem-solving" class="subj-link" title="Open Programming and Problem Solving papers">Programming and Problem Solving</a></td>
               <td class="file-cell">PPS 2026.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">4.9 KB</td>
@@ -1023,7 +1143,7 @@
             </tr>
             
             <tr class="paper-row" data-search="programming and problem solving pps sem 2 april 2025.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Programming and Problem Solving</strong></td>
+              <td class="subj-cell"><a href="/first-year-fe-engineering/programming-and-problem-solving" class="subj-link" title="Open Programming and Problem Solving papers">Programming and Problem Solving</a></td>
               <td class="file-cell">PPS SEM 2 April 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">43.7 KB</td>
@@ -1061,7 +1181,7 @@
           <tbody>
             
             <tr class="paper-row" data-search="artificial intelligence ai 2025_compressed.pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>Artificial intelligence</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/artificial-intelligence" class="subj-link" title="Open Artificial intelligence papers">Artificial intelligence</a></td>
               <td class="file-cell">ai 2025_compressed.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">162.1 KB</td>
@@ -1073,7 +1193,7 @@
             </tr>
             
             <tr class="paper-row" data-search="deld deld_compressed.pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>DELD</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/deld" class="subj-link" title="Open DELD papers">DELD</a></td>
               <td class="file-cell">deld_compressed.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">115.4 KB</td>
@@ -1085,7 +1205,7 @@
             </tr>
             
             <tr class="paper-row" data-search="data structure sppu 2025_compressed.pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>Data Structure</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/data-structure" class="subj-link" title="Open Data Structure papers">Data Structure</a></td>
               <td class="file-cell">sppu 2025_compressed.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">243.3 KB</td>
@@ -1097,7 +1217,7 @@
             </tr>
             
             <tr class="paper-row" data-search="operating system os 2025_compressed.pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>Operating System</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/operating-system" class="subj-link" title="Open Operating System papers">Operating System</a></td>
               <td class="file-cell">os 2025_compressed.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">314.8 KB</td>
@@ -1109,7 +1229,7 @@
             </tr>
             
             <tr class="paper-row" data-search="project management  project management micro by sppuvault .pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>Project Management</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/project-management" class="subj-link" title="Open Project Management papers">Project Management</a></td>
               <td class="file-cell"> Project Management MICRO BY SPPUVault .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">655.1 KB</td>
@@ -1121,7 +1241,7 @@
             </tr>
             
             <tr class="paper-row" data-search="uhv uhv imp second year (se) — computer engineering">
-              <td class="subj-cell"><strong>UHV</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/uhv" class="subj-link" title="Open UHV papers">UHV</a></td>
               <td class="file-cell">UHV IMP</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
@@ -1133,7 +1253,7 @@
             </tr>
             
             <tr class="paper-row" data-search="uhv uhv micro second year (se) — computer engineering">
-              <td class="subj-cell"><strong>UHV</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/uhv" class="subj-link" title="Open UHV papers">UHV</a></td>
               <td class="file-cell">UHV MICRO</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
@@ -1145,7 +1265,7 @@
             </tr>
             
             <tr class="paper-row" data-search="uhv uhv_compressed.pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>UHV</strong></td>
+              <td class="subj-cell"><a href="/second-year-computer-engineering/uhv" class="subj-link" title="Open UHV papers">UHV</a></td>
               <td class="file-cell">UHV_compressed.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">107.6 KB</td>
@@ -1183,7 +1303,7 @@
           <tbody>
             
             <tr class="paper-row" data-search="dsa dsa.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>DSA</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/dsa" class="subj-link" title="Open DSA papers">DSA</a></td>
               <td class="file-cell">DSA.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
@@ -1195,7 +1315,7 @@
             </tr>
             
             <tr class="paper-row" data-search="data structures and algorithms se aiml dec 2025 .pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Data Structures and Algorithms</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/data-structures-and-algorithms" class="subj-link" title="Open Data Structures and Algorithms papers">Data Structures and Algorithms</a></td>
               <td class="file-cell">SE AIML DEC 2025 .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">357.6 KB</td>
@@ -1207,7 +1327,7 @@
             </tr>
             
             <tr class="paper-row" data-search="digital electronics and logic design se aiml question paper_removed.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Digital Electronics and Logic Design</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/digital-electronics-and-logic-design" class="subj-link" title="Open Digital Electronics and Logic Design papers">Digital Electronics and Logic Design</a></td>
               <td class="file-cell">SE AIML QUESTION PAPER_removed.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">130.4 KB</td>
@@ -1219,7 +1339,7 @@
             </tr>
             
             <tr class="paper-row" data-search="environmental studies fix evs micro by sppuvault second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Environmental Studies</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/environmental-studies" class="subj-link" title="Open Environmental Studies papers">Environmental Studies</a></td>
               <td class="file-cell">FIX EVS MICRO BY SPPUVault</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
@@ -1231,7 +1351,7 @@
             </tr>
             
             <tr class="paper-row" data-search="environmental studies ev micro.pdf.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Environmental Studies</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/environmental-studies" class="subj-link" title="Open Environmental Studies papers">Environmental Studies</a></td>
               <td class="file-cell">EV MICRO.pdf.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">694.3 KB</td>
@@ -1243,7 +1363,7 @@
             </tr>
             
             <tr class="paper-row" data-search="internet of things (iot) iot micro by sppuvault.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Internet of Things (IoT)</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/internet-of-things-iot" class="subj-link" title="Open Internet of Things (IoT) papers">Internet of Things (IoT)</a></td>
               <td class="file-cell">IOT MICRO BY SPPUVault.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">819.6 KB</td>
@@ -1255,7 +1375,7 @@
             </tr>
             
             <tr class="paper-row" data-search="object-oriented programming se aimloops dec 2025.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Object-oriented programming</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/object-oriented-programming" class="subj-link" title="Open Object-oriented programming papers">Object-oriented programming</a></td>
               <td class="file-cell">SE AIMLOOPS dec 2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">86.4 KB</td>
@@ -1267,7 +1387,7 @@
             </tr>
             
             <tr class="paper-row" data-search="universal human values (uhv) se aiml question paper_removed-2.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Universal Human Values (UHV)</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/universal-human-values-uhv" class="subj-link" title="Open Universal Human Values (UHV) papers">Universal Human Values (UHV)</a></td>
               <td class="file-cell">SE AIML QUESTION PAPER_removed-2.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">73.8 KB</td>
@@ -1279,7 +1399,7 @@
             </tr>
             
             <tr class="paper-row" data-search="foundation of artificial intelligence (ai) se aiml question paper_removed-3.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>foundation of artificial intelligence (AI)</strong></td>
+              <td class="subj-cell"><a href="/second-year-artificial-intelligence-and-data-science-engineering/foundation-of-artificial-intelligence-ai" class="subj-link" title="Open foundation of artificial intelligence (AI) papers">foundation of artificial intelligence (AI)</a></td>
               <td class="file-cell">SE AIML QUESTION PAPER_removed-3.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">101.3 KB</td>
@@ -1317,7 +1437,7 @@
           <tbody>
             
             <tr class="paper-row" data-search="building construction and materials building construction and materials .pdf second year (se) — civil engineering">
-              <td class="subj-cell"><strong>Building Construction and Materials</strong></td>
+              <td class="subj-cell"><a href="/second-year-civil-engineering/building-construction-and-materials" class="subj-link" title="Open Building Construction and Materials papers">Building Construction and Materials</a></td>
               <td class="file-cell">Building Construction and Materials .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">124.7 KB</td>
@@ -1329,7 +1449,7 @@
             </tr>
             
             <tr class="paper-row" data-search="engineering mathematics - iii engineering mathematics - iii .pdf second year (se) — civil engineering">
-              <td class="subj-cell"><strong>Engineering Mathematics - III</strong></td>
+              <td class="subj-cell"><a href="/second-year-civil-engineering/engineering-mathematics-iii" class="subj-link" title="Open Engineering Mathematics - III papers">Engineering Mathematics - III</a></td>
               <td class="file-cell">Engineering Mathematics - III .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">154 KB</td>
@@ -1341,7 +1461,7 @@
             </tr>
             
             <tr class="paper-row" data-search="mechanics of structures mechanics of structures.pdf second year (se) — civil engineering">
-              <td class="subj-cell"><strong>Mechanics of Structures</strong></td>
+              <td class="subj-cell"><a href="/second-year-civil-engineering/mechanics-of-structures" class="subj-link" title="Open Mechanics of Structures papers">Mechanics of Structures</a></td>
               <td class="file-cell">Mechanics of Structures.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">508.4 KB</td>
@@ -1353,7 +1473,7 @@
             </tr>
             
             <tr class="paper-row" data-search="surveying surveying.pdf second year (se) — civil engineering">
-              <td class="subj-cell"><strong>Surveying</strong></td>
+              <td class="subj-cell"><a href="/second-year-civil-engineering/surveying" class="subj-link" title="Open Surveying papers">Surveying</a></td>
               <td class="file-cell">Surveying.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">170.1 KB</td>
@@ -1365,7 +1485,7 @@
             </tr>
             
             <tr class="paper-row" data-search="universal human values and professional ethics universal human values and professional ethics.pdf second year (se) — civil engineering">
-              <td class="subj-cell"><strong>Universal Human Values and Professional Ethics</strong></td>
+              <td class="subj-cell"><a href="/second-year-civil-engineering/universal-human-values-and-professional-ethics" class="subj-link" title="Open Universal Human Values and Professional Ethics papers">Universal Human Values and Professional Ethics</a></td>
               <td class="file-cell">Universal Human Values and Professional Ethics.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">71.5 KB</td>
@@ -1403,7 +1523,7 @@
           <tbody>
             
             <tr class="paper-row" data-search="digital marketing (2024 pattern) se (open elective-i)question paper (2024 pattern)nov.dec.pdf second year (se) — information technology">
-              <td class="subj-cell"><strong>Digital Marketing (2024 Pattern)</strong></td>
+              <td class="subj-cell"><a href="/second-year-information-technology-engineering/digital-marketing-2024-pattern" class="subj-link" title="Open Digital Marketing (2024 Pattern) papers">Digital Marketing (2024 Pattern)</a></td>
               <td class="file-cell">SE (OPEN ELECTIVE-I)QUESTION PAPER (2024 PATTERN)NOV.DEC.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">57.1 KB</td>
@@ -1441,7 +1561,7 @@
           <tbody>
             
             <tr class="paper-row" data-search="artificial intelligence may_jun_2025.pdf third & final year (te / be)">
-              <td class="subj-cell"><strong>Artificial Intelligence</strong></td>
+              <td class="subj-cell"><a href="/third-year-engineering" class="subj-link" title="Open Artificial Intelligence papers">Artificial Intelligence</a></td>
               <td class="file-cell">May_Jun_2025.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">18.1 KB</td>
@@ -1453,7 +1573,7 @@
             </tr>
             
             <tr class="paper-row" data-search="syllabus te (aiml) 2024 pattern.pdf third & final year (te / be)">
-              <td class="subj-cell"><strong>Syllabus</strong></td>
+              <td class="subj-cell"><a href="/third-year-engineering" class="subj-link" title="Open Syllabus papers">Syllabus</a></td>
               <td class="file-cell">TE (AIML) 2024 Pattern.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">2.5 MB</td>
@@ -1465,7 +1585,7 @@
             </tr>
             
             <tr class="paper-row" data-search="artificial intelligence may_jun_2023 (3).pdf third & final year (te / be)">
-              <td class="subj-cell"><strong>Artificial Intelligence</strong></td>
+              <td class="subj-cell"><a href="/third-year-engineering" class="subj-link" title="Open Artificial Intelligence papers">Artificial Intelligence</a></td>
               <td class="file-cell">May_Jun_2023 (3).pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">54.1 KB</td>
