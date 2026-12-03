@@ -4,6 +4,7 @@
 require('dotenv').config();
 const express = require('express');
 const { sendEmail } = require('../utils/email');
+const { pingIndexNow } = require('../utils/indexNow');
 const multer = require('multer');
 const { v2: cloudinary } = require('cloudinary');
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
@@ -152,6 +153,11 @@ router.post('/upload', (req, res) => {
         };
 
         const saved = await File.create(record);
+        const slugifyLocal = s => String(s || '').toLowerCase().trim().replace(/&/g, 'and').replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-');
+        const yrSlug = (year || 'first') === 'fourth' ? 'final' : (year || 'first');
+        const brSlug = (year || 'first') === 'first' ? 'fe-engineering' : (slugifyLocal(branch || 'computer').endsWith('-engineering') ? slugifyLocal(branch || 'computer') : `${slugifyLocal(branch || 'computer')}-engineering`);
+        const subSlug = slugifyLocal(finalSubject || 'general');
+        pingIndexNow([`/${yrSlug}-year-${brSlug}/${subSlug}`, '/sppu-pyq-drive-2024-pattern']).catch(() => {});
         return res.json({ success: true, file: saved });
       }
     } catch (saveErr) {
@@ -279,6 +285,7 @@ router.post('/product', (req, res) => {
           thumbnailUrl: thumbnailUrl,
           isPublished: true
         });
+        pingIndexNow([`/product?id=${product.slug || product._id}`, '/marketplace']).catch(() => {});
         res.json({ success: true, product });
       } catch (e) {
         console.error("Product create error:", e);

@@ -321,6 +321,40 @@ async function generateSeoDirectory() {
   }
 }
 
+// ── IndexNow Key Verification & AI Markdown Content Negotiation ───────────────
+const { INDEXNOW_KEY } = require('./utils/indexNow');
+app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => {
+  res.type('text/plain').send(INDEXNOW_KEY);
+});
+
+app.use((req, res, next) => {
+  if (
+    req.method === 'GET' &&
+    req.headers.accept &&
+    req.headers.accept.includes('text/markdown') &&
+    !req.path.startsWith('/api/') &&
+    !req.path.startsWith('/admin/') &&
+    !req.path.startsWith('/student/')
+  ) {
+    const base = getSiteBaseUrl(req);
+    const md = `# SPPUVault — Savitribai Phule Pune University (SPPU) Engineering PYQs & Notes
+
+> Free, organized portal for SPPU 2024 Pattern (NEP), 2025 Pattern, and 2019 Pattern Previous Year Question Papers (Insem & Endsem), Handwritten Notes, Solved Micros, and SGPA Calculator.
+
+- **Current URL:** ${base}${req.originalUrl}
+- **Homepage & Browser:** ${base}/
+- **Complete PYQ Drive (2024 & 2025 Pattern):** ${base}/sppu-pyq-drive-2024-pattern
+- **SGPA & CGPA Calculator:** ${base}/sgpa-calculator
+- **Marketplace (Topper Notes & Micros):** ${base}/marketplace
+- **Study Guides & Passing Rules:** ${base}/articles
+- **Full AI Directory:** ${base}/llms.txt
+`;
+    res.setHeader('Vary', 'Accept');
+    return res.status(200).type('text/markdown; charset=utf-8').send(md);
+  }
+  next();
+});
+
 // ── Root SEO Route ────────────────────────────────────────────────────────────
 app.get('/', ensureDbConnected, async (req, res) => {
   try {

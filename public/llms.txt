@@ -19,14 +19,32 @@
 - [Third Year (TE) Engineering](https://sppupyq.live/third-year-engineering): Specialized subjects and Insem/Endsem papers
 - [Final Year (BE) Engineering](https://sppupyq.live/final-year-engineering): Degree exam question papers and electives
 
-## Supported Branches
+## Supported Branches (2024 & 2025 Pattern)
 - [Computer Engineering](https://sppupyq.live/second-year-computer-engineering)
 - [SE Computer Handwritten Notes](https://sppupyq.live/second-year-computer-engineering/notes)
 - [Information Technology (IT)](https://sppupyq.live/second-year-information-technology-engineering)
 - [Artificial Intelligence & Data Science (AI-DS)](https://sppupyq.live/second-year-artificial-intelligence-and-data-science-engineering)
+- [Artificial Intelligence & Machine Learning](https://sppupyq.live/second-year-artificial-intelligence-and-machine-learning-engineering)
 - [Electronics & Telecommunication (E&TC)](https://sppupyq.live/second-year-electronics-and-telecommunication-engineering)
 - [Mechanical Engineering](https://sppupyq.live/second-year-mechanical-engineering)
 - [Civil Engineering](https://sppupyq.live/second-year-civil-engineering)
+- [Electrical Engineering](https://sppupyq.live/second-year-electrical-engineering)
+- [Mechatronics Engineering](https://sppupyq.live/second-year-mechatronics-engineering)
+- [Robotics & Automation](https://sppupyq.live/second-year-robotics-and-automation-engineering)
+- [Robotics & Artificial Intelligence](https://sppupyq.live/second-year-robotics-and-artificial-intelligence-engineering)
+- [Automation & Robotics](https://sppupyq.live/second-year-automation-and-robotics-engineering)
+- [Computer Science](https://sppupyq.live/second-year-computer-science-engineering)
+- [Computer Science & Design](https://sppupyq.live/second-year-computer-science-and-design-engineering)
+- [CSE (Data Science)](https://sppupyq.live/second-year-computer-science-and-engineering-data-science-engineering)
+- [Electronics & Computer Engineering](https://sppupyq.live/second-year-electronics-and-computer-engineering)
+- [Internet of Things (IoT)](https://sppupyq.live/second-year-internet-of-things-engineering)
+- [Chemical Engineering](https://sppupyq.live/second-year-chemical-engineering)
+- [Instrumentation & Control Engineering](https://sppupyq.live/second-year-instrumentation-and-control-engineering)
+- [Production Engineering](https://sppupyq.live/second-year-production-engineering)
+- [Automobile Engineering](https://sppupyq.live/second-year-automobile-engineering)
+- [Biotechnology](https://sppupyq.live/second-year-biotechnology-engineering)
+- [Printing & Packaging Technology](https://sppupyq.live/second-year-printing-and-packaging-technology-engineering)
+- [Open Elective](https://sppupyq.live/second-year-open-elective-engineering)
 
 ## Popular Key Subjects
 - [Data Structures & Algorithms (DSA)](https://sppupyq.live/sppu-dsa-question-paper-2024-pattern): 2024 & 2025 NEP Pattern Insem and Endsem papers
