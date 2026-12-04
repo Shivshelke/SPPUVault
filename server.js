@@ -582,6 +582,14 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     urls.add(`${base}/sppu-dsa-question-paper-2024-pattern`);
     urls.add(`${base}/deld-subject-in-engineering`);
     urls.add(`${base}/sppu-m2-pyq`);
+    [
+      'sppu-2024-2025-pattern-passing-rules',
+      'fe-engineering-mathematics-1-2-formula-guide',
+      'se-data-structures-dsa-exam-guide',
+      'se-deld-digital-electronics-study-guide',
+      'fe-basic-electrical-engineering-bee-guide',
+      'sppu-sgpa-cgpa-percentage-conversion-guide'
+    ].forEach(gSlug => urls.add(`${base}/guides/${gSlug}`));
 
     // Add Year & Branch catalog pages (skip empty subject shells to save crawl budget)
     const yearOrder = ['first', 'second', 'third', 'fourth'];
@@ -628,7 +636,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
 
     const cleanedUrls = Array.from(urls)
       .map(url => url.replace(/data-structures-algoriths/g, 'data-structures-algorithms'))
-      .filter(url => !url.includes('2025-pattern') && !url.includes('sppu-2025'));
+      .filter(url => url.includes('/guides/') || (!url.includes('2025-pattern') && !url.includes('sppu-2025')));
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

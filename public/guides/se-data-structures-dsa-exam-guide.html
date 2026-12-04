@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Microsoft Clarity -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zlu5tj9k32");
+  </script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-04CB5WS8J8"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-04CB5WS8J8");
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="google-adsense-account" content="ca-pub-6906861946957043">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPPU SE Data Structures & Algorithms (DSA): Unit-Wise Guide, Complexity & PYQ Strategy | SPPUVault</title>
+  <meta name="description" content="Complete SPPU Second Year Computer/IT Data Structures & Algorithms (DSA) exam guide: sorting, linked lists, stacks, queues, trees, graphs, hashing, and Big-O complexity table." />
+  <meta name="keywords" content="SPPU DSA question paper 2024 pattern, SE Computer DSA notes, Data Structures important questions SPPU, DSA complexity table" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://sppupyq.live/guides/se-data-structures-dsa-exam-guide" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/style.css?v=22.2" />
+  <script src="/js/theme.js" defer></script>
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="SPPU SE Data Structures & Algorithms (DSA): Unit-Wise Guide, Complexity & PYQ Strategy" />
+  <meta property="og:description" content="Complete SPPU Second Year Computer/IT Data Structures & Algorithms (DSA) exam guide: sorting, linked lists, stacks, queues, trees, graphs, hashing, and Big-O complexity table." />
+  <meta property="og:url" content="https://sppupyq.live/guides/se-data-structures-dsa-exam-guide" />
+  <meta property="og:image" content="https://sppupyq.live/og-image.jpg" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "SPPU SE Data Structures & Algorithms (DSA): Unit-Wise Guide, Complexity & PYQ Strategy",
+        "description": "Complete SPPU Second Year Computer/IT Data Structures & Algorithms (DSA) exam guide: sorting, linked lists, stacks, queues, trees, graphs, hashing, and Big-O complexity table.",
+        "url": "https://sppupyq.live/guides/se-data-structures-dsa-exam-guide",
+        "author": { "@type": "Organization", "name": "SPPUVault" },
+        "publisher": { "@type": "Organization", "name": "SPPUVault", "url": "https://sppupyq.live/" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://sppupyq.live/" },
+          { "@type": "ListItem", "position": 2, "name": "Study Guides", "item": "https://sppupyq.live/articles" },
+          { "@type": "ListItem", "position": 3, "name": "SE Data Structures (DSA) Exam Guide", "item": "https://sppupyq.live/guides/se-data-structures-dsa-exam-guide" }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    .guide-wrap { max-width: 820px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+    .guide-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--accent-subtle); color: var(--accent); border: 1px solid var(--accent-border); margin-bottom: 1rem; }
+    .guide-wrap h1 { font-family: "Syne", sans-serif; font-size: clamp(1.75rem, 3.8vw, 2.5rem); line-height: 1.2; margin-bottom: 0.9rem; }
+    .guide-meta { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+    .guide-body { font-size: 1.02rem; line-height: 1.75; color: var(--text); }
+    .guide-body h2 { font-family: "Syne", sans-serif; font-size: 1.35rem; margin: 2rem 0 0.85rem; color: var(--text); }
+    .guide-body p { margin-bottom: 1.1rem; color: var(--text-secondary); }
+    .guide-body strong { color: var(--text); }
+    .guide-body ul, .guide-body ol { margin: 0.75rem 0 1.25rem 1.4rem; color: var(--text-secondary); }
+    .guide-body li { margin-bottom: 0.55rem; }
+    .guide-body a { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .guide-body a:hover { text-decoration: underline; }
+    .guide-body table { width: 100%; border-collapse: collapse; margin: 1.25rem 0 1.75rem; font-size: 0.92rem; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .guide-body th, .guide-body td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+    .guide-body th { background: var(--surface); color: var(--text); font-weight: 700; }
+    .guide-cta { margin-top: 2.5rem; padding: 1.75rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .guide-cta-btn { display: inline-flex; align-items: center; gap: 8px; padding: 0.8rem 1.4rem; background: var(--accent); color: #fff !important; border-radius: 10px; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-brand" style="text-decoration:none; color:inherit;">
+      <img src="/logo-icon.png" alt="SPPUVault" class="nav-logo-img" width="30" height="30">
+      <span>SPPUVault</span>
+      <span class="brand-badge">2024</span>
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/sppu-pyq-drive-2024-pattern">2024 Drive</a>
+      <a href="/sgpa-calculator">SGPA Calculator</a>
+      <a href="/articles" class="active">Guides</a>
+      <a href="/marketplace">Marketplace</a>
+      <button onclick="toggleTheme()" class="btn-ghost theme-toggle" title="Toggle Theme"><span class="theme-icon">☀️</span></button>
+    </div>
+    <button class="hamburger" id="hamburger" onclick="document.getElementById('navLinks').classList.toggle('mobile-open'); this.classList.toggle('open');" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <main class="guide-wrap">
+    <span class="guide-badge">Second Year (SE)</span>
+    <h1>SPPU SE Data Structures & Algorithms (DSA): Unit-Wise Guide, Complexity & PYQ Strategy</h1>
+    <div class="guide-meta">
+      <span>⏱️ 6 min read</span>
+      <span>• SPPU 2024 &amp; 2025 Pattern</span>
+      <span>• By SPPUVault Academic Team</span>
+    </div>
+
+    <article class="guide-body">
+      
+      <p><strong>Data Structures and Algorithms (DSA)</strong> is one of the most important scoring subjects in SPPU Second Year (SE) Computer Engineering, IT, and AI&amp;DS. Under the 2024 &amp; 2025 NEP pattern, DSA questions test both conceptual clarity (dry-run diagrams) and clean pseudocode/C++ algorithms.</p>
+
+      <h2>1. Unit-Wise Important Topics in SPPU DSA</h2>
+      <ul>
+        <li><strong>Searching &amp; Sorting:</strong> Binary Search, Quick Sort, Merge Sort, Insertion Sort, Shell Sort, and Radix Sort. Expect a full numerical dry-run trace (pass-by-pass array states) for 6–8 marks.</li>
+        <li><strong>Linked Lists, Stacks &amp; Queues:</strong> Singly, Doubly, and Circular Linked Lists; Infix-to-Postfix conversion using Stack; Evaluation of Postfix expressions; Circular Queue and Priority Queue operations.</li>
+        <li><strong>Trees &amp; Binary Search Trees (BST):</strong> Tree traversals (Inorder, Preorder, Postorder — recursive &amp; non-recursive), BST insertion/deletion, AVL Tree rotations (LL, RR, LR, RL), and Threaded Binary Trees.</li>
+        <li><strong>Graphs &amp; Hashing:</strong> BFS and DFS traversals, Prim’s and Kruskal’s Minimum Spanning Tree (MST), Dijkstra’s Shortest Path, Topological Sort, and Hash collision resolution (Linear Probing, Quadratic Probing, Chaining).</li>
+      </ul>
+
+      <h2>2. Must-Know Time Complexity Cheat Sheet</h2>
+      <table>
+        <thead>
+          <tr><th>Algorithm / Structure</th><th>Best Case</th><th>Average Case</th><th>Worst Case</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Binary Search</strong></td><td>O(1)</td><td>O(log n)</td><td>O(log n)</td></tr>
+          <tr><td><strong>Quick Sort</strong></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td></tr>
+          <tr><td><strong>Merge Sort</strong></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td></tr>
+          <tr><td><strong>Heap Sort</strong></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td></tr>
+          <tr><td><strong>BST Search / Insert</strong></td><td>O(log n)</td><td>O(log n)</td><td>O(n) (skewed)</td></tr>
+          <tr><td><strong>AVL Tree Operations</strong></td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. How to Write High-Scoring Answers in SPPU DSA</h2>
+      <p>Examiners look for three things in every 6-mark or 8-mark DSA answer:</p>
+      <ol>
+        <li><strong>Neat Step-by-Step Diagram:</strong> For AVL rotations, BST deletion, or Dijkstra’s table, draw each intermediate step clearly.</li>
+        <li><strong>Clean Pseudocode / C++ Function:</strong> Always handle edge cases like <code>if (head == NULL)</code> or overflow/underflow checks.</li>
+        <li><strong>Time &amp; Space Complexity:</strong> End every algorithm question with a 2-line complexity note—it consistently earns full marks!</li>
+      </ol>
+      <p>Download authentic <a href="/second-year-computer-engineering/data-structures">SE Computer DSA PYQs</a> and check <a href="/second-year-computer-engineering/notes">SE Computer Handwritten Notes</a> for quick revision.</p>
+    
+    </article>
+
+    <div class="guide-cta">
+      <div>
+        <strong style="display:block; font-size:1.08rem; margin-bottom:4px;">Ready to Practice Real Exam Questions?</strong>
+        <span style="color:var(--text-secondary); font-size:0.92rem;">Access free SPPU In-Sem &amp; End-Sem PYQ PDFs without login.</span>
+      </div>
+      <a href="/second-year-computer-engineering/data-structures" class="guide-cta-btn">Download SE DSA Question Papers →</a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-top">
+        <span class="footer-brand">⬡ SPPUVault</span>
+        <span>SPPU PYQ Portal — For students, by students.</span>
+      </div>
+      <div style="display:flex;justify-content:center;gap:1.25rem;flex-wrap:wrap;margin:1rem 0;font-size:0.85rem;">
+        <a href="/articles" style="color:var(--text-secondary);text-decoration:none;">All Study Guides</a>
+        <a href="/about" style="color:var(--text-secondary);text-decoration:none;">About</a>
+        <a href="/contact" style="color:var(--text-secondary);text-decoration:none;">Contact</a>
+        <a href="/privacy-policy" style="color:var(--text-secondary);text-decoration:none;">Privacy Policy</a>
+        <a href="/terms" style="color:var(--text-secondary);text-decoration:none;">Terms</a>
+        <a href="/disclaimer" style="color:var(--text-secondary);text-decoration:none;">Disclaimer</a>
+      </div>
+      <div class="footer-copyright">© 2026 SPPUVault. All rights reserved.</div>
+    </div>
+  </footer>
+</body>
+</html>
