@@ -142,7 +142,38 @@
       <p>For SPPU Engineering degrees, the standard conversion formula used across placement cells and transcripts is:</p>
       <p><strong>Percentage (%) = (SGPA or CGPA − 0.75) × 10</strong></p>
       <p>Using the example above: <code>(8.75 − 0.75) × 10 = 80.0%</code>.</p>
-      <p>Skip manual math anytime using our free interactive <a href="/sgpa-calculator">SPPU SGPA &amp; CGPA Calculator</a> or browse <a href="/sppu-pyq-drive-2024-pattern">SPPU 2024 &amp; 2025 Pattern PYQs</a>.</p>
+
+      <div id="quickSgpaConverter" style="margin:1.4rem 0 1.6rem; padding:1.25rem; border:1px solid var(--border); border-radius:12px; background:var(--surface);">
+        <div style="font-weight:700; font-size:1.05rem; margin-bottom:0.35rem; color:var(--text);">Quick SPPU SGPA / CGPA to Percentage Converter</div>
+        <p style="font-size:0.88rem; color:var(--text-secondary); margin:0 0 0.9rem;">Enter your SGPA or CGPA (0.00 – 10.00) to calculate your SPPU percentage and degree class instantly.</p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+          <input id="sgpaInput" type="number" min="0" max="10" step="0.01" value="8.75" aria-label="Enter SGPA or CGPA" style="flex:1; min-width:160px; padding:10px 14px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1rem; font-weight:600;" oninput="convertSppuSgpa()" />
+          <button type="button" onclick="convertSppuSgpa()" style="padding:10px 18px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-weight:700; cursor:pointer;">Convert</button>
+        </div>
+        <div id="sgpaResult" style="margin-top:0.9rem; font-size:0.96rem; color:var(--text);"></div>
+      </div>
+      <script>
+        function convertSppuSgpa() {
+          var el = document.getElementById('sgpaInput');
+          var out = document.getElementById('sgpaResult');
+          var val = parseFloat(el.value);
+          if (isNaN(val) || val < 0 || val > 10) {
+            out.innerHTML = '<span style="color:#ef4444;">Please enter a valid SGPA/CGPA between 0 and 10.</span>';
+            return;
+          }
+          var pct = val < 0.75 ? 0 : (val - 0.75) * 10;
+          var cls = 'Pass / Below Second Class';
+          if (val >= 7.75) cls = 'First Class with Distinction';
+          else if (val >= 6.75) cls = 'First Class';
+          else if (val >= 6.25) cls = 'Higher Second Class';
+          else if (val >= 5.50) cls = 'Second Class';
+          else if (val < 4.00) cls = 'Fail / Backlog';
+          out.innerHTML = '<strong>Percentage:</strong> <span style="color:var(--accent); font-size:1.15rem; font-weight:800;">' + pct.toFixed(2) + '%</span> &nbsp;|&nbsp; <strong>SPPU Class:</strong> ' + cls;
+        }
+        convertSppuSgpa();
+      </script>
+
+      <p>Need subject-wise credit calculation? Use our full <a href="/sgpa-calculator">SPPU SGPA &amp; CGPA Calculator</a> or browse <a href="/sppu-pyq-drive-2024-pattern">SPPU 2024 &amp; 2025 Pattern PYQs</a>.</p>
     
     </article>
 
