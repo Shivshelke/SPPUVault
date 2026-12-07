@@ -1,6 +1,19 @@
-# 🧠 SPPUVault — Setup Guide
+# 🧠 SPPUVault — SPPU PYQ Portal & Study Guides
 
-A complete PYQ (Previous Year Questions) portal for SPPU Engineering students.
+A complete Previous Year Question Papers (PYQ), SGPA Calculator, and Study Guides portal for Savitribai Phule Pune University (SPPU) Engineering students (FE, SE, TE, BE — 2019, 2024 & 2025 Pattern).
+
+## 🌐 Live Portal & Free Resources
+
+- **Live Website:** [https://sppupyq.live](https://sppupyq.live/)
+- **SPPU PYQ Drive (2024 / 2025 / 2019 Pattern):** [sppupyq.live/sppu-pyq-drive-2024-pattern](https://sppupyq.live/sppu-pyq-drive-2024-pattern)
+- **SPPU SGPA & CGPA Calculator:** [sppupyq.live/sgpa-calculator](https://sppupyq.live/sgpa-calculator)
+- **All SPPU Study Guides:** [sppupyq.live/articles](https://sppupyq.live/articles)
+  - [SPPU 2024 & 2025 Pattern Passing Rules & Credit System](https://sppupyq.live/guides/sppu-2024-2025-pattern-passing-rules)
+  - [SPPU SGPA & CGPA to Percentage Conversion Guide](https://sppupyq.live/guides/sppu-sgpa-cgpa-percentage-conversion-guide)
+  - [FE Engineering Mathematics 1 & 2 Formula Guide](https://sppupyq.live/guides/fe-engineering-mathematics-1-2-formula-guide)
+  - [FE Basic Electrical Engineering (BEE) Study Guide](https://sppupyq.live/guides/fe-basic-electrical-engineering-bee-guide)
+  - [SE Data Structures and Algorithms (DSA) Exam Guide](https://sppupyq.live/guides/se-data-structures-dsa-exam-guide)
+  - [SE Digital Electronics & Logic Design (DELD) Study Guide](https://sppupyq.live/guides/se-deld-digital-electronics-study-guide)
 
 ---
 
