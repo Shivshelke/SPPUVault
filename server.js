@@ -572,7 +572,6 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     // Create a set of unique valid public URLs (no duplicates, private, or non-indexable URLs)
     const urls = new Set();
     urls.add(`${base}/`);
-    urls.add(`${base}/marketplace`);
     urls.add(`${base}/articles`);
     urls.add(`${base}/about`);
     urls.add(`${base}/contact`);
