@@ -149,6 +149,14 @@ function slugify(text) {
 }
 
 function getSeoUrl(year, branch, subject) {
+  if (year && year.startsWith('bsc_')) {
+    const slug = (window.__bscActiveProgram && window.__bscActiveProgram.slug) || (year === 'bsc_it' ? 'information-technology' : year === 'bsc_ds' ? 'data-science' : year === 'bsc_cyber' ? 'cyber-and-digital-science' : year === 'bsc_aiml' ? 'aiml' : year === 'bsc_regular' ? 'regular' : 'computer-science');
+    const yrSlug = /sy/i.test(String(branch || '')) ? 'sy' : (/fy/i.test(String(branch || '')) ? 'fy' : '');
+    let url = `/bsc/${slug}`;
+    if (yrSlug) url += `/${yrSlug}`;
+    if (subject) url += `/${slugify(subject)}`;
+    return url;
+  }
   const urlYear = year === 'fourth' ? 'final' : year;
   let newUrl = '/';
 
@@ -507,7 +515,10 @@ async function selectYear(year) {
   }
 
   // Reset steps
-  document.getElementById('branchStep').style.display = 'block';
+  const branchStepEl = document.getElementById('branchStep');
+  const branchHintEl = branchStepEl ? branchStepEl.querySelector('.step-hint') : null;
+  if (branchHintEl) branchHintEl.textContent = 'Choose your branch';
+  branchStepEl.style.display = 'block';
   document.getElementById('subjectStep').style.display = 'none';
   document.getElementById('fileStep').style.display = 'none';
 
@@ -1109,7 +1120,7 @@ function goBack() {
     }
     return;
   }
-  if (document.getElementById('subjectStep').style.display !== 'none' && currentYear !== 'first') {
+  if (document.getElementById('subjectStep').style.display !== 'none' && currentYear !== 'first' && !(currentYear && currentYear.startsWith('bsc_') && currentYear !== 'bsc_regular')) {
     document.getElementById('subjectStep').style.display = 'none';
     document.querySelectorAll('#branchGrid .tag').forEach(t => t.classList.remove('active'));
     if (!isRouting) {
@@ -2171,6 +2182,12 @@ function selectHomeCourse(course, shouldScroll) {
     btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
   });
 
+  const panel = document.getElementById('browserPanel');
+  const isBscYear = Boolean(currentYear && currentYear.startsWith('bsc_'));
+  if (panel && ((course === 'bsc' && !isBscYear) || (course === 'engineering' && isBscYear))) {
+    panel.style.display = 'none';
+  }
+
   if (course === 'bsc') {
     engWrap.style.display = 'none';
     bscWrap.style.display = 'block';
@@ -2188,6 +2205,177 @@ function selectHomeCourse(course, shouldScroll) {
 }
 window.selectHomeCourse = selectHomeCourse;
 
+async function openHomeBscProgram(slug) {
+  const prog = (window.__bscProgramsMap || {})[slug];
+  if (!prog || (prog.status !== 'live' && prog.status !== 'draft')) return;
+  window.__bscActiveProgram = prog;
+
+  const yearsWrap = document.getElementById('bscYearsWrap');
+  const yearsGrid = document.getElementById('bscYearsGrid');
+  const eyebrow = document.getElementById('bscYearsEyebrow');
+  if (!yearsWrap || !yearsGrid) return;
+
+  if (eyebrow) eyebrow.textContent = prog.name;
+  yearsWrap.style.display = 'block';
+  const panel = document.getElementById('browserPanel');
+  if (panel && currentYear && currentYear.startsWith('bsc_') && currentYear !== prog.yearKey) {
+    panel.style.display = 'none';
+  }
+
+  document.querySelectorAll('#homeBscProgramsGrid .bsc-program-card').forEach(el => {
+    el.style.borderColor = el.getAttribute('data-program') === slug ? 'var(--accent)' : 'var(--border)';
+  });
+
+  const yearsObj = prog.years || {};
+  const entries = Object.entries(yearsObj);
+  yearsGrid.innerHTML = entries.map(([yrSlug, y]) => {
+    const semLabels = Object.values(y.semesters || {}).map(s => s.label).join(' & ');
+    const titlePrefix = yrSlug === 'fy' ? 'First Year' : yrSlug === 'sy' ? 'Second Year' : 'Third Year';
+    return `
+      <div class="year-card" onclick="selectBscYear('${escHtml(prog.yearKey)}', '${escHtml(y.branch).replace(/'/g, "\\'")}')">
+        <div class="year-card-top">
+          <span class="year-icon">${escHtml(yrSlug.toUpperCase())}</span>
+          <span class="year-arrow">→</span>
+        </div>
+        <div class="year-label">${titlePrefix} (${escHtml(y.label)})</div>
+        <div class="year-sub">${semLabels ? escHtml(semLabels) + ' · ' : ''}${escHtml(y.marksNote || '2024 Pattern Papers')}</div>
+        <div class="year-count" id="count-bsc-${escHtml(yrSlug)}">Loading…</div>
+      </div>`;
+  }).join('');
+
+  setTimeout(() => {
+    yearsWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
+
+  try {
+    const res = await fetch(`/api/files?year=${encodeURIComponent(prog.yearKey)}`);
+    const files = await res.json();
+    const list = Array.isArray(files) ? files : [];
+    entries.forEach(([yrSlug, y]) => {
+      const cnt = list.filter(f => f.branch === y.branch).length;
+      const el = document.getElementById(`count-bsc-${yrSlug}`);
+      if (el) el.textContent = `${cnt} papers`;
+    });
+  } catch (_) {}
+}
+window.openHomeBscProgram = openHomeBscProgram;
+
+async function selectBscYear(yearKey, branch) {
+  currentYear = yearKey;
+  currentBranch = branch;
+
+  if (!isRouting) {
+    history.pushState(null, '', getSeoUrl(yearKey, branch, null));
+  }
+
+  const panel = document.getElementById('browserPanel');
+  if (!panel) return;
+  panel.style.display = 'block';
+  document.getElementById('panelTitle').textContent = branch;
+
+  const banner = document.getElementById('yearPromoBanner');
+  if (banner) {
+    const titleEl = document.getElementById('yearPromoBannerTitle');
+    const btnEl = document.getElementById('yearPromoBannerBtn');
+    if (titleEl) titleEl.textContent = `📢 ${branch} (2024 Pattern) — SPPU Non-Autonomous`;
+    if (btnEl) {
+      btnEl.textContent = 'Join Telegram ↗';
+      btnEl.href = 'https://t.me/sppupyqs';
+    }
+    banner.style.display = 'flex';
+  }
+
+  const isRegular = yearKey === 'bsc_regular';
+  const branchStep = document.getElementById('branchStep');
+  const branchHint = branchStep ? branchStep.querySelector('.step-hint') : null;
+  if (branchHint) branchHint.textContent = isRegular ? 'Choose your Major / Subject Group' : 'Choose your branch';
+
+  if (isRegular) {
+    branchStep.style.display = 'block';
+    document.getElementById('subjectStep').style.display = 'none';
+    document.getElementById('fileStep').style.display = 'none';
+    const bGrid = document.getElementById('branchGrid');
+    if (bGrid) {
+      bGrid.innerHTML = Array(8).fill(0).map(() => `
+        <div class="tag skeleton" style="width: 140px; height: 38px; border-radius: 100px; border: none; opacity: 0.65;"></div>
+      `).join('');
+    }
+  } else {
+    branchStep.style.display = 'none';
+    document.getElementById('subjectStep').style.display = 'block';
+    document.getElementById('fileStep').style.display = 'none';
+
+    const subjectGrid = document.getElementById('subjectGrid');
+    if (subjectGrid) {
+      subjectGrid.innerHTML = Array(6).fill(0).map(() => `
+        <div class="tag skeleton" style="width: 150px; height: 38px; border-radius: 100px; border: none; opacity: 0.65;"></div>
+      `).join('');
+    }
+  }
+
+  setTimeout(() => {
+    const top = panel.getBoundingClientRect().top + window.scrollY - 80;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }, 80);
+
+  try {
+    const res = await fetch(`/api/files?year=${encodeURIComponent(yearKey)}&branch=${encodeURIComponent(branch)}`);
+    const files = await res.json();
+    const list = Array.isArray(files) ? files : [];
+    window.__bscYearFiles = list;
+
+    if (isRegular) {
+      const bGrid = document.getElementById('branchGrid');
+      const majors = [...new Set(list.map(f => f.major).filter(Boolean))].sort((a, b) => {
+        if (a === 'Open Electives (Shared)') return 1;
+        if (b === 'Open Electives (Shared)') return -1;
+        return a.localeCompare(b);
+      });
+      if (bGrid) {
+        bGrid.innerHTML = '';
+        majors.forEach(major => {
+          const tag = document.createElement('div');
+          tag.className = 'tag';
+          tag.textContent = major;
+          tag.onclick = () => selectBscMajor(major);
+          bGrid.appendChild(tag);
+        });
+      }
+      return;
+    }
+
+    const subjects = [...new Set(list.map(f => f.subject).filter(Boolean))].sort((a, b) => {
+      if (a === 'Syllabus') return 1;
+      if (b === 'Syllabus') return -1;
+      return a.localeCompare(b);
+    });
+    buildSubjectTags(subjects, false);
+  } catch (_) {
+    const subjectGrid = document.getElementById('subjectGrid');
+    if (subjectGrid) {
+      subjectGrid.innerHTML = '<div class="empty-state small"><span class="empty-icon">📭</span>Could not load subjects. Please try again.</div>';
+    }
+  }
+}
+window.selectBscYear = selectBscYear;
+
+function selectBscMajor(major) {
+  document.querySelectorAll('#branchGrid .tag').forEach(t =>
+    t.classList.toggle('active', t.textContent === major)
+  );
+  const subjectStep = document.getElementById('subjectStep');
+  subjectStep.style.display = 'block';
+  document.getElementById('fileStep').style.display = 'none';
+  setTimeout(() => {
+    subjectStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
+
+  const list = (window.__bscYearFiles || []).filter(f => f.major === major);
+  const subjects = [...new Set(list.map(f => f.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  buildSubjectTags(subjects, false);
+}
+window.selectBscMajor = selectBscMajor;
+
 async function loadHomeBscPrograms() {
   const grid = document.getElementById('homeBscProgramsGrid');
   if (!grid) return;
@@ -2195,20 +2383,21 @@ async function loadHomeBscPrograms() {
     const res = await fetch('/api/bsc/programs');
     const data = await res.json();
     const list = data.programs || [];
+    window.__bscProgramsMap = Object.fromEntries(list.map(p => [p.slug, p]));
     const csProg = list.find(p => p.slug === 'computer-science');
     window.__bscCsLive = Boolean(csProg && csProg.status === 'live');
 
     grid.innerHTML = list.map(p => {
       if (p.status === 'live' || p.status === 'draft') {
         return `
-          <a href="/bsc/${escHtml(p.slug)}" class="year-card" style="text-decoration:none; border-color:var(--accent);">
+          <div class="year-card bsc-program-card" data-program="${escHtml(p.slug)}" onclick="openHomeBscProgram('${escHtml(p.slug)}')" style="cursor:pointer; border-color:var(--accent);">
             <div class="year-card-top">
               <span class="year-icon">${escHtml(p.shortName)}</span>
               <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.15);color:#10b981;">${p.status === 'live' ? 'LIVE' : 'PREVIEW'}</span>
             </div>
             <div class="year-label">${escHtml(p.name)}</div>
             <div class="year-sub">${p.paperCount ? p.paperCount + ' verified 2024 Pattern papers' : '2024 Pattern PYQs'}</div>
-          </a>`;
+          </div>`;
       }
       return `
         <div class="year-card" onclick="openCourseComingSoon('${escHtml(p.name).replace(/'/g, "\\'")}')" style="opacity:0.82; cursor:pointer;">

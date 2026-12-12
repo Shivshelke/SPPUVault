@@ -240,13 +240,19 @@ const BSC_CS_DEFAULT_CONFIG = {
 // GET /api/bsc/programs — Config-driven B.Sc. program selector
 router.get('/bsc/programs', async (req, res) => {
   try {
-    const liveCount = await File.countDocuments({ year: 'bsc_cs', contentType: 'regular', pattern: '2024' }).catch(() => 0);
+    const activePrograms = BSC_PROGRAMS.filter(p => (p.status === 'live' || p.status === 'draft') && p.yearKey);
+    const countsByYearKey = {};
+    await Promise.all(activePrograms.map(async p => {
+      countsByYearKey[p.yearKey] = await File.countDocuments({ year: p.yearKey, contentType: 'regular', pattern: '2024' }).catch(() => 0);
+    }));
     const programs = BSC_PROGRAMS.map(p => ({
       slug: p.slug,
       name: p.name,
       shortName: p.shortName,
       status: p.status,
-      paperCount: (p.status === 'live' || p.status === 'draft') ? liveCount : null
+      yearKey: p.yearKey || null,
+      years: p.years || null,
+      paperCount: (p.status === 'live' || p.status === 'draft') ? (countsByYearKey[p.yearKey] || 0) : null
     }));
     res.json({ notice: BSC_NOTICE, telegramUrl: COMING_SOON_TELEGRAM, programs });
   } catch (e) {
