@@ -7,6 +7,7 @@ const cookieParser = require('cookie-parser');
 const jwtSessionMiddleware = require('./middleware/jwtSession');
 const { connectDB, ObjectId } = require('./utils/db');
 const { getStaticFile } = require('./utils/staticFiles');
+const { BSC_NOTICE, getBscProgram, getLiveBscPrograms, evaluateBscLaunchGate } = require('./utils/bscConfig');
 const path = require('path');
 const BASE_DIR = typeof __dirname !== 'undefined' ? __dirname : (process.cwd ? process.cwd() : '');
 const helmet = require('helmet');
@@ -370,9 +371,102 @@ app.get('/', ensureDbConnected, async (req, res) => {
   }
 });
 
-// ── SGPA Calculator Route ─────────────────────────────────────────────────────
+// ── SGPA Calculator & B.Sc. Program Layer Routes ─────────────────────────────
 app.get('/sgpa-calculator', (req, res) => {
   res.type('html').send(getStaticFile('sgpa-calculator.html'));
+});
+
+app.get('/bsc', (req, res) => {
+  res.type('html').send(getStaticFile('bsc.html'));
+});
+
+async function renderLiveBscProgram(req, res, programSlug, yearSlug, semSlug, subjectSlug) {
+  const program = getBscProgram(programSlug);
+  if (!program || (program.status !== 'live' && program.status !== 'draft')) {
+    return res.status(404).type('text/html').send(getStaticFile('404.html') || '<!DOCTYPE html><html><body><h1>404 Not Found</h1></body></html>');
+  }
+
+  let html = getStaticFile('bsc-computer-science.html');
+  const base = getSiteBaseUrl(req);
+  const yearCfg = yearSlug ? program.years?.[yearSlug.toLowerCase()] : null;
+  if (yearSlug && !yearCfg) {
+    return res.status(404).type('text/html').send(getStaticFile('404.html') || '<!DOCTYPE html><html><body><h1>404 Not Found</h1></body></html>');
+  }
+  const branchName = yearCfg ? yearCfg.branch : '';
+  const semCfg = (yearCfg && semSlug) ? yearCfg.semesters?.[semSlug.toLowerCase()] : null;
+
+  // Enforce 2024 Pattern only server-side for B.Sc. programs
+  const query = { year: program.yearKey, contentType: 'regular', pattern: '2024' };
+  if (branchName) query.branch = branchName;
+  if (semCfg) query.semester = semCfg.semValue;
+
+  let allProgramFiles = [];
+  try {
+    const File = require('./models/File');
+    allProgramFiles = await File.find(query).sort({ uploadDate: -1 }).lean();
+  } catch (err) { console.error('renderLiveBscProgram error:', err); }
+
+  // Enforce Launch Gate: draft / unmet gate => noindex, nofollow
+  const gate = evaluateBscLaunchGate(program, allProgramFiles);
+  if (program.status !== 'live' || !gate.eligible) {
+    html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, nofollow">');
+  }
+
+  let subjectName = '';
+  let matchedFiles = allProgramFiles;
+  if (subjectSlug) {
+    const subLower = subjectSlug.toLowerCase();
+    matchedFiles = allProgramFiles.filter(f => slugify(f.subject) === subLower);
+    subjectName = matchedFiles[0]?.subject || subjectSlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  const label = [subjectName, branchName, program.name].filter(Boolean).join(' — ');
+  const subjectDesc = (subjectName && program.subjectDescriptions?.[subjectName]) ||
+    `Download verified SPPU ${label} (2024 Pattern) previous year question papers in PDF format without login. ${BSC_NOTICE}`;
+  const canonicalPath = subjectSlug
+    ? `/bsc/${program.slug}/${yearSlug}/${semSlug || 'sem-1'}/${subjectSlug}`
+    : (yearSlug ? `/bsc/${program.slug}/${yearSlug}${semSlug ? '/' + semSlug : ''}` : `/bsc/${program.slug}`);
+
+  const ssrEsc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const ssrCards = matchedFiles.length
+    ? matchedFiles.map(f => `
+        <div class="file-card" style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.05rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.7rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:0.72rem;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--accent-subtle);color:var(--accent-text);">${ssrEsc(f.subject || branchName)}</span>
+              <span style="font-size:0.72rem;color:var(--muted);">2024 Pattern${f.semester ? ' · Sem ' + ssrEsc(f.semester) : ''}</span>
+            </div>
+            <div style="font-weight:700;color:var(--text);font-size:0.93rem;line-height:1.4;word-break:break-word;">${ssrEsc(f.originalName || f.subject)}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="/api/view/${f._id}" target="_blank" rel="noopener" class="btn-ghost small" style="flex:1;text-align:center;text-decoration:none;">👁 Preview</a>
+            <a href="/api/download/${f._id}" class="btn-primary small" style="flex:1;text-align:center;text-decoration:none;">⬇ Download</a>
+          </div>
+        </div>`).join('')
+    : '';
+
+  html = html
+    .replace(/<title>.*?<\/title>/is, `<title>${ssrEsc(label)} Question Papers (2024 Pattern) | SPPUVault</title>`)
+    .replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${ssrEsc(subjectDesc)}" />`)
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${base}${canonicalPath}" />`)
+    .replace('<div id="bscSsrContext"></div>', `<div id="bscSsrContext" style="margin-bottom:1rem;color:var(--text-secondary);font-size:0.94rem;">${ssrEsc(subjectDesc)}</div>`)
+    .replace('<!--SSR_PAPERS-->', ssrCards);
+
+  return res.type('html').send(html);
+}
+
+app.get(['/bsc/:programSlug', '/bsc/:programSlug/:yearSlug', '/bsc/:programSlug/:yearSlug/:semSlug', '/bsc/:programSlug/:yearSlug/:semSlug/:subjectSlug'], ensureDbConnected, async (req, res) => {
+  const { programSlug, yearSlug, semSlug, subjectSlug } = req.params;
+  return renderLiveBscProgram(req, res, programSlug, yearSlug, semSlug, subjectSlug);
+});
+
+app.get(['/bsc-computer-science', '/bsc-computer-science/:branchSlug', '/bsc-computer-science/:branchSlug/:subjectSlug'], ensureDbConnected, async (req, res) => {
+  const { branchSlug, subjectSlug } = req.params;
+  const yrMap = { 'fy-bsc-cs': 'fy', 'sy-bsc-cs': 'sy', 'ty-bsc-cs': 'ty' };
+  const semMap = { 'fy-bsc-cs': 'sem-1', 'sy-bsc-cs': 'sem-3', 'ty-bsc-cs': 'sem-5' };
+  const ySlug = branchSlug ? (yrMap[branchSlug.toLowerCase()] || 'fy') : null;
+  const sSlug = branchSlug ? (semMap[branchSlug.toLowerCase()] || 'sem-1') : null;
+  return renderLiveBscProgram(req, res, 'computer-science', ySlug, sSlug, subjectSlug);
 });
 
 // ── Product SEO Route ─────────────────────────────────────────────────────────
@@ -581,13 +675,30 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     urls.add(`${base}/sppu-dsa-question-paper-2024-pattern`);
     urls.add(`${base}/deld-subject-in-engineering`);
     urls.add(`${base}/sppu-m2-pyq`);
+    urls.add(`${base}/bsc`);
+    for (const prog of getLiveBscPrograms()) {
+      urls.add(`${base}/bsc/${prog.slug}`);
+      try {
+        const bcsFiles = await File.find({ year: prog.yearKey, contentType: 'regular', pattern: '2024' }, 'branch semester subject').lean();
+        if (bcsFiles.length >= 20 && (prog.guides || []).length >= 2) {
+          bcsFiles.forEach(f => {
+            if (!f.branch || !f.subject) return;
+            const ySlug = f.branch.startsWith('FY') ? 'fy' : f.branch.startsWith('SY') ? 'sy' : 'ty';
+            const semSlug = f.semester && f.semester !== 'any' ? `sem-${f.semester}` : (ySlug === 'fy' ? 'sem-1' : ySlug === 'sy' ? 'sem-3' : 'sem-5');
+            urls.add(`${base}/bsc/${prog.slug}/${ySlug}/${semSlug}/${slugify(f.subject)}`);
+          });
+        }
+      } catch (_) {}
+    }
     [
       'sppu-2024-2025-pattern-passing-rules',
       'fe-engineering-mathematics-1-2-formula-guide',
       'se-data-structures-dsa-exam-guide',
       'se-deld-digital-electronics-study-guide',
       'fe-basic-electrical-engineering-bee-guide',
-      'sppu-sgpa-cgpa-percentage-conversion-guide'
+      'sppu-sgpa-cgpa-percentage-conversion-guide',
+      'sppu-bsc-cs-2024-pattern-guide',
+      'sppu-bsc-cs-fy-sy-exam-marks-guide'
     ].forEach(gSlug => urls.add(`${base}/guides/${gSlug}`));
 
     // Add Year & Branch catalog pages (skip empty subject shells to save crawl budget)

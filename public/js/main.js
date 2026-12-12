@@ -204,6 +204,8 @@ async function init() {
 
   // Load Reviews independently
   loadReviews();
+  // Initialize Course Layer & Launch Gate state
+  initHomepageCourseLayer();
 
   // Load Auth independently
   fetch('/student/status')
@@ -873,6 +875,13 @@ function renderFileGrid(files, gridId) {
       : '';
 
     const patternBadge = `<span class="file-pattern-tag">2024 Pattern</span>`;
+    const yearMapLabel = { first: 'FE', second: 'SE', third: 'TE', fourth: 'BE' };
+    const courseYearLabel = f.year === 'bsc_cs'
+      ? `B.Sc CS / ${(f.branch || '').replace(' B.Sc. CS', '') || 'FY'}`
+      : `Engineering / ${yearMapLabel[f.year] || 'PYQ'}`;
+    const searchCourseBadge = gridId === 'searchGrid'
+      ? `<span class="file-pattern-tag" style="background:rgba(16,185,129,0.12);color:#10b981;border-color:rgba(16,185,129,0.28);">${escHtml(courseYearLabel)}</span>`
+      : '';
 
     return `
       <div class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${i * 0.05}s;">
@@ -881,6 +890,7 @@ function renderFileGrid(files, gridId) {
             <div class="file-icon" onclick="openPdfPreview('${f._id}', '${escHtml(f.originalName || f.subject)}', '${escHtml(f.subject)}', '${escHtml(f.pattern || '2024')}')" style="cursor:pointer;" title="Click to Preview PDF">PDF</div>
             <div class="file-badge-wrap">
               ${patternBadge}
+              ${searchCourseBadge}
               ${pinBadge}
             </div>
           </div>
@@ -1068,7 +1078,11 @@ async function doGlobalSearch() {
 
   try {
     const res = await fetch(`/api/files?search=${encodeURIComponent(q)}`);
-    const files = await res.json();
+    let files = await res.json();
+    // Respect Launch Gate: hide draft/unactivated B.Sc. programs from global search
+    if (!window.__bscCsLive && Array.isArray(files)) {
+      files = files.filter(f => f.year !== 'bsc_cs');
+    }
     renderFileGrid(files, 'searchGrid');
   } catch (e) {
     grid.innerHTML = '<div class="empty-state">Search failed. Try again.</div>';
@@ -2131,6 +2145,116 @@ async function loadReviews() {
   } catch (err) {
     console.error('Failed to load reviews:', err);
   }
+}
+
+// ── Homepage Course Layer & B.Sc. Program Selector ────────────────────────────
+window.__bscCsLive = false;
+
+function openCourseComingSoon(name) {
+  const modal = document.getElementById('comingSoonCourseModal');
+  const title = document.getElementById('csCourseModalTitle');
+  if (title) title.textContent = `${name} — Coming Soon`;
+  if (modal) modal.style.display = 'flex';
+}
+window.openCourseComingSoon = openCourseComingSoon;
+
+function selectHomeCourse(course, shouldScroll) {
+  const engWrap = document.getElementById('engineeringYearsWrap');
+  const bscWrap = document.getElementById('bscProgramsWrap');
+  if (!engWrap || !bscWrap) return;
+
+  try { localStorage.setItem('sppu_selected_course', course); } catch (_) {}
+
+  document.querySelectorAll('#courseCardGrid .course-card').forEach(btn => {
+    const active = btn.getAttribute('data-course') === course;
+    btn.classList.toggle('active', active);
+    btn.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+  });
+
+  if (course === 'bsc') {
+    engWrap.style.display = 'none';
+    bscWrap.style.display = 'block';
+    loadHomeBscPrograms();
+    if (shouldScroll) {
+      bscWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  } else {
+    bscWrap.style.display = 'none';
+    engWrap.style.display = 'block';
+    if (shouldScroll) {
+      engWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
+window.selectHomeCourse = selectHomeCourse;
+
+async function loadHomeBscPrograms() {
+  const grid = document.getElementById('homeBscProgramsGrid');
+  if (!grid) return;
+  try {
+    const res = await fetch('/api/bsc/programs');
+    const data = await res.json();
+    const list = data.programs || [];
+    const csProg = list.find(p => p.slug === 'computer-science');
+    window.__bscCsLive = Boolean(csProg && csProg.status === 'live');
+
+    grid.innerHTML = list.map(p => {
+      if (p.status === 'live' || p.status === 'draft') {
+        return `
+          <a href="/bsc/${escHtml(p.slug)}" class="year-card" style="text-decoration:none; border-color:var(--accent);">
+            <div class="year-card-top">
+              <span class="year-icon">${escHtml(p.shortName)}</span>
+              <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.15);color:#10b981;">${p.status === 'live' ? 'LIVE' : 'PREVIEW'}</span>
+            </div>
+            <div class="year-label">${escHtml(p.name)}</div>
+            <div class="year-sub">${p.paperCount ? p.paperCount + ' verified 2024 Pattern papers' : '2024 Pattern PYQs'}</div>
+          </a>`;
+      }
+      return `
+        <div class="year-card" onclick="openCourseComingSoon('${escHtml(p.name).replace(/'/g, "\\'")}')" style="opacity:0.82; cursor:pointer;">
+          <div class="year-card-top">
+            <span class="year-icon">${escHtml(p.shortName)}</span>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--muted);">Coming Soon</span>
+          </div>
+          <div class="year-label">${escHtml(p.name)}</div>
+          <div class="year-sub">Papers are being prepared</div>
+        </div>`;
+    }).join('');
+  } catch (_) {}
+}
+
+function initHomepageCourseLayer() {
+  initHeroCourseRotator();
+  loadHomeBscPrograms();
+  let saved = 'engineering';
+  try {
+    saved = localStorage.getItem('sppu_selected_course') || 'engineering';
+  } catch (_) {}
+  if (saved !== 'bsc') saved = 'engineering';
+  selectHomeCourse(saved);
+}
+
+function initHeroCourseRotator() {
+  const el = document.getElementById('heroCourseWord');
+  const subEl = document.getElementById('heroSubCourseWord');
+  if (!el) return;
+  const courses = ['Engineering', 'B.Sc', 'BCA', 'B.Com', 'BBA', 'MBA', 'B.Pharm'];
+  let idx = 0;
+  setInterval(() => {
+    idx = (idx + 1) % courses.length;
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(6px)';
+    if (subEl) subEl.style.opacity = '0';
+    setTimeout(() => {
+      el.textContent = courses[idx];
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+      if (subEl) {
+        subEl.textContent = courses[idx];
+        subEl.style.opacity = '1';
+      }
+    }, 220);
+  }, 2200);
 }
 
 

@@ -154,7 +154,7 @@ router.post('/upload', (req, res) => {
 
         const saved = await File.create(record);
         const slugifyLocal = s => String(s || '').toLowerCase().trim().replace(/&/g, 'and').replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-');
-        const yrSlug = (year || 'first') === 'fourth' ? 'final' : (year || 'first');
+        const yrSlug = year === 'fourth' ? 'final' : year === 'bsc_cs' ? 'bsc-computer-science' : (year || 'first');
         const brSlug = (year || 'first') === 'first' ? 'fe-engineering' : (slugifyLocal(branch || 'computer').endsWith('-engineering') ? slugifyLocal(branch || 'computer') : `${slugifyLocal(branch || 'computer')}-engineering`);
         const subSlug = slugifyLocal(finalSubject || 'general');
         pingIndexNow([`/${yrSlug}-year-${brSlug}/${subSlug}`, '/sppu-pyq-drive-2024-pattern']).catch(() => {});
@@ -527,7 +527,7 @@ router.post('/config/subject', async (req, res) => {
     }
 
     if (!doc.years[year]) {
-      const yearLabels = { first: '1st Year', second: '2nd Year', third: '3rd Year', fourth: '4th Year' };
+      const yearLabels = { first: '1st Year', second: '2nd Year', third: '3rd Year', fourth: '4th Year', bsc_cs: 'B.Sc. CS' };
       doc.years[year] = {
         label: yearLabels[year] || (year.charAt(0).toUpperCase() + year.slice(1) + ' Year'),
         branches: [],
@@ -605,7 +605,7 @@ router.post('/config/branch', async (req, res) => {
     }
 
     if (!doc.years[year]) {
-      const yearLabels = { first: '1st Year', second: '2nd Year', third: '3rd Year', fourth: '4th Year' };
+      const yearLabels = { first: '1st Year', second: '2nd Year', third: '3rd Year', fourth: '4th Year', bsc_cs: 'B.Sc. CS' };
       doc.years[year] = {
         label: yearLabels[year] || (year.charAt(0).toUpperCase() + year.slice(1) + ' Year'),
         branches: [],
@@ -951,6 +951,58 @@ router.post('/telegram-promo', requireAdmin, async (req, res) => {
       if (typeof apiRouter.clearPromoCache === 'function') apiRouter.clearPromoCache();
     } catch (_) { }
     res.json({ success: true, promo });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const { BSC_PROGRAMS, getBscProgram, evaluateBscLaunchGate } = require('../utils/bscConfig');
+
+// ── B.Sc. Program Launch Gate Management ─────────────────────────────────────
+router.get('/bsc/programs', requireAdmin, async (req, res) => {
+  try {
+    const programs = await Promise.all(BSC_PROGRAMS.map(async p => {
+      let gate = null;
+      if (p.yearKey) {
+        const files = await File.find({ year: p.yearKey, contentType: 'regular', pattern: '2024' }).lean();
+        gate = evaluateBscLaunchGate(p, files);
+      }
+      return {
+        slug: p.slug,
+        name: p.name,
+        status: p.status,
+        gate
+      };
+    }));
+    res.json({ success: true, programs });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/bsc/programs/:slug/activate', requireAdmin, async (req, res) => {
+  try {
+    const program = getBscProgram(req.params.slug);
+    if (!program) return res.status(404).json({ error: 'Program not found' });
+    if (!program.yearKey) {
+      return res.status(400).json({
+        success: false,
+        blocked: true,
+        reasons: ['Program is Coming Soon — no verified PYQ archive configured yet.']
+      });
+    }
+    const files = await File.find({ year: program.yearKey, contentType: 'regular', pattern: '2024' }).lean();
+    const gate = evaluateBscLaunchGate(program, files);
+    if (!gate.eligible) {
+      return res.status(400).json({
+        success: false,
+        blocked: true,
+        reasons: gate.reasons,
+        gate
+      });
+    }
+    program.status = 'live';
+    return res.json({ success: true, status: 'live', gate });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

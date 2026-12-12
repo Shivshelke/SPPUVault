@@ -106,7 +106,10 @@ document.querySelectorAll('.nav-item[data-panel]').forEach(item => {
     if (panelId === 'premium') window.loadPremiumAdminFiles();
     if (panelId === 'earnings') window.loadEarningsAnalytics();
     if (panelId === 'coupons') window.loadCouponsAdmin();
-    if (panelId === 'categories') loadCatStructure();
+    if (panelId === 'categories') {
+      loadCatStructure();
+      if (typeof window.loadBscLaunchGateAdmin === 'function') window.loadBscLaunchGateAdmin();
+    }
     if (panelId === 'feedback') {
       loadFeedback();
       markFeedbackAsRead();
@@ -2740,6 +2743,48 @@ window.deleteCouponAdmin = async function (id) {
     }
   } catch (err) {
     alert('Network error deleting coupon');
+  }
+};
+
+window.loadBscLaunchGateAdmin = async function () {
+  const el = document.getElementById('bscLaunchGateList');
+  if (!el) return;
+  try {
+    const res = await fetch('/admin/bsc/programs');
+    const data = await res.json();
+    const list = data.programs || [];
+    el.innerHTML = list.map(p => {
+      const g = p.gate;
+      const statusColor = p.status === 'live' ? '#10b981' : p.status === 'draft' ? '#f59e0b' : '#94a3b8';
+      const reasons = g && g.reasons && g.reasons.length ? g.reasons.join(' | ') : '';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="color:var(--text);">${escHtml(p.name)}</strong>
+            <span style="font-size:0.75rem;font-weight:700;margin-left:8px;color:${statusColor};text-transform:uppercase;">${escHtml(p.status)}</span>
+            ${g ? `<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:3px;">Papers: ${g.paperCount}/20 · Guides: ${g.guideCount}/2 · Missing Descriptions: ${g.missingDescriptions.length}</div>` : ''}
+            ${reasons ? `<div style="font-size:0.78rem;color:#ef4444;margin-top:2px;">Gate Blocked: ${escHtml(reasons)}</div>` : ''}
+          </div>
+          ${p.status !== 'live' ? `<button class="btn-primary small" onclick="window.activateBscProgramAdmin('${escHtml(p.slug)}')">Set Active</button>` : '<span style="color:#10b981;font-weight:700;font-size:0.85rem;">✓ Live</span>'}
+        </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = '<div style="color:#ef4444;">Failed to load B.Sc. Launch Gate</div>';
+  }
+};
+
+window.activateBscProgramAdmin = async function (slug) {
+  try {
+    const res = await fetch(`/admin/bsc/programs/${slug}/activate`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || data.blocked) {
+      alert('Set Active Blocked:\n- ' + (data.reasons || [data.error || 'Gate not met']).join('\n- '));
+    } else {
+      alert('Program activated!');
+    }
+    window.loadBscLaunchGateAdmin();
+  } catch (e) {
+    alert('Network error activating program');
   }
 };
 

@@ -20,6 +20,7 @@ const Student = require('../models/Student');
 const Banner = require('../models/Banner');
 const TelegramPromo = require('../models/TelegramPromo');
 const crypto = require('crypto');
+const { BSC_NOTICE, COMING_SOON_TELEGRAM, BSC_PROGRAMS } = require('../utils/bscConfig');
 
 const GATE_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'fallback-secret-for-gates-2026';
 
@@ -200,6 +201,59 @@ router.clearConfigCache = clearConfigCache;
 router.clearBannerCache = clearBannerCache;
 router.clearPromoCache = clearPromoCache;
 
+const BSC_CS_DEFAULT_CONFIG = {
+  label: 'B.Sc. Computer Science',
+  branches: ['FY B.Sc. CS', 'SY B.Sc. CS'],
+  subjects: {
+    'FY B.Sc. CS': [
+      'Problem Solving using Computer and C Programming',
+      'Matrix Algebra',
+      'Principles of Analog Electronics',
+      'Environmental Science',
+      'Professional Communication Skills',
+      'Basics of Computer Hardware',
+      'Office Automation I',
+      'Introduction to Computers & Basics of Internet',
+      'Introduction to Google Apps I',
+      'Fundamentals of Computers I',
+      'Introduction to Data Science',
+      'Syllabus'
+    ],
+    'SY B.Sc. CS': [
+      'Data Structures and Algorithms - I',
+      'Database Management System I',
+      'Software Engineering',
+      'Indian Knowledge System in Computing',
+      'Embedded System With AVR Microcontroller',
+      'Mathematics for Computer Science I',
+      'Introduction to Artificial Intelligence',
+      'Introduction to Cyber Security',
+      'E-Commerce I',
+      'Web Design I',
+      'Digital Marketing I',
+      'AI for Everyone I',
+      'Syllabus'
+    ]
+  }
+};
+
+// GET /api/bsc/programs — Config-driven B.Sc. program selector
+router.get('/bsc/programs', async (req, res) => {
+  try {
+    const liveCount = await File.countDocuments({ year: 'bsc_cs', contentType: 'regular', pattern: '2024' }).catch(() => 0);
+    const programs = BSC_PROGRAMS.map(p => ({
+      slug: p.slug,
+      name: p.name,
+      shortName: p.shortName,
+      status: p.status,
+      paperCount: (p.status === 'live' || p.status === 'draft') ? liveCount : null
+    }));
+    res.json({ notice: BSC_NOTICE, telegramUrl: COMING_SOON_TELEGRAM, programs });
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to load B.Sc. programs' });
+  }
+});
+
 // GET /api/config
 router.get('/config', async (req, res) => {
   if (cachedConfig && (Date.now() - lastConfigTime < 1000 * 60 * 10)) {
@@ -211,6 +265,9 @@ router.get('/config', async (req, res) => {
       doc = await CategoryConfig.create({ key: 'years_config' });
     }
     cachedConfig = doc.years || {};
+    if (!cachedConfig.bsc_cs) {
+      cachedConfig.bsc_cs = BSC_CS_DEFAULT_CONFIG;
+    }
     lastConfigTime = Date.now();
     res.json(cachedConfig);
   } catch (e) {

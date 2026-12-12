@@ -175,6 +175,7 @@
     </div>
     <div class="nav-links" id="navLinks">
       <a href="#years" onclick="closeMobileMenu()">Browse</a>
+      <a href="/bsc" onclick="closeMobileMenu()">B.Sc.</a>
       <a href="/sgpa-calculator" onclick="closeMobileMenu()">SGPA Calculator</a>
       <a href="#premium" onclick="closeMobileMenu()">Premium <span
           style="color:#f59e0b;font-size:0.75rem;vertical-align:top;font-weight:bold;">PRO</span></a>
@@ -195,8 +196,8 @@
     <div class="hero-bg-grid"></div>
     <div class="hero-content">
       <div class="hero-badge">SPPU Question Paper Archive · 100% 2024 Pattern (NEP)</div>
-      <h1>SPPU Engineering Question Papers,<br><span class="accent">Curated &amp; Direct.</span></h1>
-      <p class="hero-sub">Direct access to verified SPPU question papers for Engineering students — filtered by year, branch, subject, and exam.</p>
+      <h1>SPPU <span id="heroCourseWord" style="display:inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); -webkit-background-clip: text; background-clip: text; color: transparent; transition: opacity 0.25s ease, transform 0.25s ease;">Engineering</span> Question Papers,<br><span class="accent">Curated &amp; Direct.</span></h1>
+      <p class="hero-sub">Direct access to verified SPPU question papers for <span id="heroSubCourseWord" style="font-weight:600; color:var(--text); transition: opacity 0.25s ease;">Engineering</span> students — filtered by year, branch, subject, and exam.</p>
 
       <div class="pattern-notice">
         <span class="pattern-notice-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></span>
@@ -267,11 +268,49 @@
     </div>
   </section>
 
-  <!-- ── YEAR CARDS ── -->
+  <!-- ── COURSE & YEAR CARDS ── -->
   <section id="years" class="section">
     <div class="container">
+      <!-- Part 1: Homepage Course Layer -->
+      <div class="section-header" style="margin-bottom: 1.25rem;">
+        <span class="section-eyebrow">Step 1 · Choose Your Course</span>
+        <h2>Select Your Course <span class="pattern-badge">2024 Pattern</span></h2>
+        <p>Tap a live course below to browse its papers immediately.</p>
+      </div>
+      <div id="courseCardGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1rem; margin-bottom:1rem;">
+        <button type="button" class="year-card course-card active" data-course="engineering" onclick="selectHomeCourse('engineering', true)" style="text-align:left; cursor:pointer; border-color: var(--accent); padding:1.25rem 1.35rem;">
+          <div class="year-card-top" style="margin-bottom:0.65rem;">
+            <span class="year-icon" style="width:auto; padding:0 10px; font-size:0.78rem;">ENG</span>
+            <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.15);color:#10b981;">LIVE · Most Popular</span>
+          </div>
+          <div class="year-label">Engineering</div>
+          <div class="year-sub" style="margin-bottom:0;">FE, SE, TE &amp; BE Question Papers (2024 Pattern)</div>
+        </button>
+
+        <button type="button" class="year-card course-card" data-course="bsc" onclick="selectHomeCourse('bsc', true)" style="text-align:left; cursor:pointer; padding:1.25rem 1.35rem;">
+          <div class="year-card-top" style="margin-bottom:0.65rem;">
+            <span class="year-icon" style="width:auto; padding:0 10px; font-size:0.78rem;">B.Sc</span>
+            <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.15);color:#10b981;">LIVE</span>
+          </div>
+          <div class="year-label">B.Sc</div>
+          <div class="year-sub" style="margin-bottom:0;">B.Sc Computer Science &amp; Allied Programs</div>
+        </button>
+      </div>
+
+      <!-- Compact Coming Soon Courses Row -->
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:2rem; padding:10px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--border);">
+        <span style="font-size:0.76rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin-right:4px;">Coming Soon:</span>
+        <button type="button" class="course-card soon" data-course="bca" onclick="openCourseComingSoon('BCA')" style="padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-secondary); font-size:0.82rem; font-weight:600; cursor:pointer;">BCA</button>
+        <button type="button" class="course-card soon" data-course="bcom" onclick="openCourseComingSoon('B.Com')" style="padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-secondary); font-size:0.82rem; font-weight:600; cursor:pointer;">B.Com</button>
+        <button type="button" class="course-card soon" data-course="bba" onclick="openCourseComingSoon('BBA')" style="padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-secondary); font-size:0.82rem; font-weight:600; cursor:pointer;">BBA</button>
+        <button type="button" class="course-card soon" data-course="mba" onclick="openCourseComingSoon('MBA')" style="padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-secondary); font-size:0.82rem; font-weight:600; cursor:pointer;">MBA</button>
+        <button type="button" class="course-card soon" data-course="bpharm" onclick="openCourseComingSoon('B.Pharm')" style="padding:5px 12px; border-radius:999px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-secondary); font-size:0.82rem; font-weight:600; cursor:pointer;">B.Pharm</button>
+      </div>
+
+      <!-- Engineering Year Cards -->
+      <div id="engineeringYearsWrap" style="scroll-margin-top: 80px;">
       <div class="section-header">
-        <span class="section-eyebrow">Academic Curriculum</span>
+        <span class="section-eyebrow">Engineering Curriculum</span>
         <h2>Browse by Year <span class="pattern-badge">2024 Pattern</span></h2>
         <p>Select your year to explore branches and subjects:
           <a href="/first-year-fe-engineering" onclick="event.preventDefault(); onYearCardClick('first');"
@@ -332,6 +371,17 @@
               style="display:inline-block; width:55px; height:12px; border-radius:4px; margin-bottom:-2px;"></span>
           </div>
         </div>
+      </div>
+      </div>
+
+      <!-- B.Sc Program Selector (Shown when B.Sc course is selected) -->
+      <div id="bscProgramsWrap" style="display:none; scroll-margin-top: 80px;">
+        <div class="section-header">
+          <span class="section-eyebrow">B.Sc. Programs</span>
+          <h2>Select Your B.Sc. Program <span class="pattern-badge">2024 Pattern</span></h2>
+          <p>SPPU Non-Autonomous Pattern — autonomous college papers may differ.</p>
+        </div>
+        <div id="homeBscProgramsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:1rem;"></div>
       </div>
     </div>
   </section>
@@ -861,6 +911,14 @@
           style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">SE Data Structures (DSA) Exam Guide</a>
         <a href="/guides/se-deld-digital-electronics-study-guide"
           style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">SE DELD Digital Electronics Study Guide</a>
+        <a href="/bsc"
+          style="color: var(--accent); font-weight: 600; text-decoration: none; font-size: 0.9rem;">SPPU B.Sc. Programs (B.Sc. CS Live)</a>
+        <a href="/bsc/computer-science"
+          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">SPPU B.Sc. Computer Science PYQs</a>
+        <a href="/guides/sppu-bsc-cs-2024-pattern-guide"
+          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">SPPU B.Sc. CS 2024 Pattern Guide</a>
+        <a href="/guides/sppu-bsc-cs-fy-sy-exam-marks-guide"
+          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">SPPU B.Sc. CS FY (30M) &amp; SY (35M) Marks Guide</a>
       </div>
 
       <!-- Dynamic Catalog Directory Injection Point -->
@@ -1189,6 +1247,20 @@
     </div>
     <div class="pwa-countdown-wrap">
       <div id="pwaCountdownBar"></div>
+    </div>
+  </div>
+
+  <!-- ── COMING SOON MODAL ── -->
+  <div id="comingSoonCourseModal" class="modal-overlay" style="display:none; z-index: 3000;" onclick="if(event.target===this) this.style.display='none';">
+    <div class="modal" style="max-width:420px; text-align:center;">
+      <h3 id="csCourseModalTitle" style="margin-bottom:0.5rem;">Coming Soon</h3>
+      <p style="color:var(--text-secondary); font-size:0.92rem; line-height:1.55; margin-bottom:1.25rem;">
+        Papers are being prepared for this course. Join our Telegram channel to stay updated or request 2024 Pattern papers!
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a href="https://t.me/sppupyqs" target="_blank" rel="noopener noreferrer" class="btn-primary" style="text-decoration:none; padding:9px 18px;">Join Telegram ↗</a>
+        <button type="button" class="btn-ghost" onclick="document.getElementById('comingSoonCourseModal').style.display='none'">Close</button>
+      </div>
     </div>
   </div>
 
