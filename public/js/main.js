@@ -2376,40 +2376,76 @@ function selectBscMajor(major) {
 }
 window.selectBscMajor = selectBscMajor;
 
+const DEFAULT_BSC_PROGRAMS = [
+  { slug: 'computer-science', name: 'B.Sc Computer Science', shortName: 'B.Sc CS', status: 'draft', yearKey: 'bsc_cs', paperCount: 31, years: { fy: { label: 'FY B.Sc. CS', branch: 'FY B.Sc. CS', marksNote: 'FY 2024 Pattern (30M University Paper)', semesters: { 'sem-1': { label: 'Sem 1' }, 'sem-2': { label: 'Sem 2' } } }, sy: { label: 'SY B.Sc. CS', branch: 'SY B.Sc. CS', marksNote: 'SY 2024 Pattern (35M University Paper)', semesters: { 'sem-3': { label: 'Sem 3' } } } } },
+  { slug: 'information-technology', name: 'B.Sc Information Technology', shortName: 'B.Sc IT', status: 'draft', yearKey: 'bsc_it', paperCount: 10, years: { fy: { label: 'FY B.Sc. IT', branch: 'FY B.Sc. IT', marksNote: 'FY 2024 Pattern (30M University Paper)', semesters: { 'sem-1': { label: 'Sem 1' } } }, sy: { label: 'SY B.Sc. IT', branch: 'SY B.Sc. IT', marksNote: 'SY 2024 Pattern (35M University Paper)', semesters: { 'sem-3': { label: 'Sem 3' } } } } },
+  { slug: 'data-science', name: 'B.Sc Data Science', shortName: 'B.Sc DS', status: 'draft', yearKey: 'bsc_ds', paperCount: 10, years: { fy: { label: 'FY B.Sc. DS', branch: 'FY B.Sc. DS', marksNote: 'FY 2024 Pattern (30M University Paper)', semesters: { 'sem-1': { label: 'Sem 1' } } }, sy: { label: 'SY B.Sc. DS', branch: 'SY B.Sc. DS', marksNote: 'SY 2024 Pattern (35M University Paper)', semesters: { 'sem-3': { label: 'Sem 3' } } } } },
+  { slug: 'cyber-and-digital-science', name: 'B.Sc Cyber and Digital Science', shortName: 'B.Sc Cyber', status: 'draft', yearKey: 'bsc_cyber', paperCount: 12, years: { fy: { label: 'FY B.Sc. Cyber', branch: 'FY B.Sc. Cyber', marksNote: 'FY 2024 Pattern (30M University Paper)', semesters: { 'sem-1': { label: 'Sem 1' } } }, sy: { label: 'SY B.Sc. Cyber', branch: 'SY B.Sc. Cyber', marksNote: 'SY 2024 Pattern (35M University Paper)', semesters: { 'sem-3': { label: 'Sem 3' } } } } },
+  { slug: 'aiml', name: 'B.Sc Artificial Intelligence and Machine Learning', shortName: 'B.Sc AI & ML', status: 'draft', yearKey: 'bsc_aiml', paperCount: 6, years: { fy: { label: 'FY B.Sc. AI & ML', branch: 'FY B.Sc. AI & ML', marksNote: 'FY 2024 Pattern (30M University Paper)', semesters: { 'sem-1': { label: 'Sem 1' } } } } },
+  { slug: 'regular', name: 'B.Sc Regular', shortName: 'B.Sc Regular', status: 'draft', yearKey: 'bsc_regular', paperCount: 245, years: { fy: { label: 'FY B.Sc. Regular', branch: 'FY B.Sc. Regular', marksNote: 'FY 2024 Pattern (30M University Paper)', semesters: { 'sem-1': { label: 'Sem 1' } } }, sy: { label: 'SY B.Sc. Regular', branch: 'SY B.Sc. Regular', marksNote: 'SY 2024 Pattern (35M University Paper)', semesters: { 'sem-3': { label: 'Sem 3' } } } } }
+];
+
+function renderBscProgramCards(grid, list) {
+  window.__bscProgramsMap = Object.fromEntries(list.map(p => [p.slug, p]));
+  const csProg = list.find(p => p.slug === 'computer-science');
+  window.__bscCsLive = Boolean(csProg && csProg.status === 'live');
+  const activeSlug = window.__bscActiveProgram && window.__bscActiveProgram.slug;
+
+  grid.innerHTML = list.map(p => {
+    if (p.status === 'live' || p.status === 'draft') {
+      const isSelected = activeSlug === p.slug;
+      return `
+        <div class="year-card bsc-program-card" data-program="${escHtml(p.slug)}" onclick="openHomeBscProgram('${escHtml(p.slug)}')" style="cursor:pointer; border-color:${isSelected ? 'var(--accent)' : 'var(--border)'};">
+          <div class="year-card-top">
+            <span class="year-icon">${escHtml(p.shortName)}</span>
+            <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.15);color:#10b981;">${p.status === 'live' ? 'LIVE' : 'PREVIEW'}</span>
+          </div>
+          <div class="year-label">${escHtml(p.name)}</div>
+          <div class="year-sub">${p.paperCount ? p.paperCount + ' verified 2024 Pattern papers' : '2024 Pattern PYQs'}</div>
+        </div>`;
+    }
+    return `
+      <div class="year-card" onclick="openCourseComingSoon('${escHtml(p.name).replace(/'/g, "\\'")}')" style="opacity:0.82; cursor:pointer;">
+        <div class="year-card-top">
+          <span class="year-icon">${escHtml(p.shortName)}</span>
+          <span style="font-size:0.72rem;font-weight:700;color:var(--muted);">Coming Soon</span>
+        </div>
+        <div class="year-label">${escHtml(p.name)}</div>
+        <div class="year-sub">Papers are being prepared</div>
+      </div>`;
+  }).join('');
+}
+
 async function loadHomeBscPrograms() {
   const grid = document.getElementById('homeBscProgramsGrid');
   if (!grid) return;
+
+  // Instant 0ms render from sessionStorage or built-in defaults
+  if (!grid.children.length) {
+    let initial = DEFAULT_BSC_PROGRAMS;
+    try {
+      const cached = sessionStorage.getItem('sppu_bsc_programs');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length) initial = parsed;
+      }
+    } catch (_) {}
+    renderBscProgramCards(grid, initial);
+  }
+
+  if (window.__bscProgramsLoaded) return;
+  window.__bscProgramsLoaded = true;
   try {
     const res = await fetch('/api/bsc/programs');
     const data = await res.json();
     const list = data.programs || [];
-    window.__bscProgramsMap = Object.fromEntries(list.map(p => [p.slug, p]));
-    const csProg = list.find(p => p.slug === 'computer-science');
-    window.__bscCsLive = Boolean(csProg && csProg.status === 'live');
-
-    grid.innerHTML = list.map(p => {
-      if (p.status === 'live' || p.status === 'draft') {
-        return `
-          <div class="year-card bsc-program-card" data-program="${escHtml(p.slug)}" onclick="openHomeBscProgram('${escHtml(p.slug)}')" style="cursor:pointer; border-color:var(--accent);">
-            <div class="year-card-top">
-              <span class="year-icon">${escHtml(p.shortName)}</span>
-              <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.15);color:#10b981;">${p.status === 'live' ? 'LIVE' : 'PREVIEW'}</span>
-            </div>
-            <div class="year-label">${escHtml(p.name)}</div>
-            <div class="year-sub">${p.paperCount ? p.paperCount + ' verified 2024 Pattern papers' : '2024 Pattern PYQs'}</div>
-          </div>`;
-      }
-      return `
-        <div class="year-card" onclick="openCourseComingSoon('${escHtml(p.name).replace(/'/g, "\\'")}')" style="opacity:0.82; cursor:pointer;">
-          <div class="year-card-top">
-            <span class="year-icon">${escHtml(p.shortName)}</span>
-            <span style="font-size:0.72rem;font-weight:700;color:var(--muted);">Coming Soon</span>
-          </div>
-          <div class="year-label">${escHtml(p.name)}</div>
-          <div class="year-sub">Papers are being prepared</div>
-        </div>`;
-    }).join('');
-  } catch (_) {}
+    if (list.length) {
+      try { sessionStorage.setItem('sppu_bsc_programs', JSON.stringify(list)); } catch (_) {}
+      renderBscProgramCards(grid, list);
+    }
+  } catch (_) {
+    window.__bscProgramsLoaded = false;
+  }
 }
 
 function initHomepageCourseLayer() {

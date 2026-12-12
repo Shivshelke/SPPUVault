@@ -237,9 +237,15 @@ const BSC_CS_DEFAULT_CONFIG = {
   }
 };
 
-// GET /api/bsc/programs — Config-driven B.Sc. program selector
+// GET /api/bsc/programs — Config-driven B.Sc. program selector (cached 5 min)
+let cachedBscProgramsPayload = null;
+let cachedBscProgramsTime = 0;
+
 router.get('/bsc/programs', async (req, res) => {
   try {
+    if (cachedBscProgramsPayload && (Date.now() - cachedBscProgramsTime < 5 * 60 * 1000)) {
+      return res.json(cachedBscProgramsPayload);
+    }
     const activePrograms = BSC_PROGRAMS.filter(p => (p.status === 'live' || p.status === 'draft') && p.yearKey);
     const countsByYearKey = {};
     await Promise.all(activePrograms.map(async p => {
@@ -254,8 +260,11 @@ router.get('/bsc/programs', async (req, res) => {
       years: p.years || null,
       paperCount: (p.status === 'live' || p.status === 'draft') ? (countsByYearKey[p.yearKey] || 0) : null
     }));
-    res.json({ notice: BSC_NOTICE, telegramUrl: COMING_SOON_TELEGRAM, programs });
+    cachedBscProgramsPayload = { notice: BSC_NOTICE, telegramUrl: COMING_SOON_TELEGRAM, programs };
+    cachedBscProgramsTime = Date.now();
+    res.json(cachedBscProgramsPayload);
   } catch (e) {
+    if (cachedBscProgramsPayload) return res.json(cachedBscProgramsPayload);
     res.status(500).json({ error: 'Failed to load B.Sc. programs' });
   }
 });
