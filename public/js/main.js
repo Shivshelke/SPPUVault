@@ -1686,12 +1686,12 @@ async function loadTelegramPromoConfig() {
 }
 
 function getTelegramUrlForYear(year) {
-  if (!telegramPromoConfig) return 'https://t.me/sppuvault_support_bot';
+  if (!telegramPromoConfig) return 'https://t.me/bokya_sppu_support_bot';
   if (year === 'first' && telegramPromoConfig.firstYearUrl) return telegramPromoConfig.firstYearUrl;
   if (year === 'second' && telegramPromoConfig.secondYearUrl) return telegramPromoConfig.secondYearUrl;
   if (year === 'third' && telegramPromoConfig.thirdYearUrl) return telegramPromoConfig.thirdYearUrl;
   if (year === 'fourth' && telegramPromoConfig.fourthYearUrl) return telegramPromoConfig.fourthYearUrl;
-  return telegramPromoConfig.defaultUrl || 'https://t.me/sppuvault_support_bot';
+  return telegramPromoConfig.defaultUrl || 'https://t.me/bokya_sppu_support_bot';
 }
 
 function getYearDisplayName(year) {

@@ -2083,7 +2083,7 @@ async function loadTelegramPromoConfig() {
       document.getElementById('tgBannerText').value = data.bannerText || '📢 {year} SPPU Discussion & IMPs Group';
       document.getElementById('tgBannerButtonText').value = data.bannerButtonText || 'Join Telegram ↗';
 
-      document.getElementById('tgDefaultUrl').value = data.defaultUrl || 'https://t.me/sppuvault_support_bot';
+      document.getElementById('tgDefaultUrl').value = data.defaultUrl || 'https://t.me/bokya_sppu_support_bot';
       document.getElementById('tgFirstYearUrl').value = data.firstYearUrl || '';
       document.getElementById('tgSecondYearUrl').value = data.secondYearUrl || '';
       document.getElementById('tgThirdYearUrl').value = data.thirdYearUrl || '';
