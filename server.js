@@ -61,11 +61,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(jwtSessionMiddleware);
 
-// Canonical Domain Redirect: Redirect www.sppupyq.live -> sppupyq.live
+// Canonical Domain Redirect & Staging Noindex
 app.use((req, res, next) => {
   const host = req.headers['x-forwarded-host'] || req.headers.host || '';
   if (host.startsWith('www.sppupyq.live')) {
     return res.redirect(301, `https://sppupyq.live${req.originalUrl}`);
+  }
+  if (host.includes('workers.dev') || host.includes('vercel.app')) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
   next();
 });
@@ -77,7 +80,7 @@ function getSiteBaseUrl(req) {
   if (req) {
     const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
     const host = req.get('host');
-    if (host && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+    if (host && !host.includes('localhost') && !host.includes('127.0.0.1') && !host.includes('workers.dev')) {
       return `${proto}://${host}`;
     }
   }
@@ -715,8 +718,8 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
       });
     }
 
-    // Populate Subject URLs only where actual files exist in DB
-    const files = await File.find({ contentType: 'regular' }, 'year branch subject').lean();
+    // Populate Engineering Subject URLs only where actual files exist in DB (B.Sc URLs are handled above when live)
+    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject').lean();
     files.forEach(f => {
       if (f.year) {
         if (f.year === 'first') {
@@ -1141,8 +1144,8 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
           ? `Browse and download previous year question papers (PYQs) for SPPU ${formattedBranch} engineering students.`
           : `Access Savitribai Phule Pune University previous year question papers for ${formattedYear} Year engineering.`);
 
-    html = html.replace('<h1>SPPU <span class="accent">PYQ</span> Portal</h1>', `<h1>${mainHeading}</h1>`);
-    html = html.replace('<p class="hero-sub">The most organized archive of previous year question papers for Pune University students.</p>', `<p class="hero-sub">${mainSub}</p>`);
+    html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, `<h1>${mainHeading}</h1>`);
+    html = html.replace(/<p class="hero-sub">[\s\S]*?<\/p>/i, `<p class="hero-sub">${mainSub}</p>`);
 
     // Build Year x Month table for DSA or standard listing
     let dsaTableHtml = '';
@@ -1431,8 +1434,8 @@ app.get('*', ensureDbConnected, async (req, res) => {
 
       // Dynamic Hero Header replacement
       const headingToUse = customHeading || searchKeyword;
-      html = html.replace('<h1>SPPU <span class="accent">PYQ</span> Portal</h1>', `<h1 style="font-size: clamp(2rem, 5vw, 3.8rem); font-family: 'DM Sans', sans-serif; letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: inline-block; padding-bottom: 0.1em; margin-bottom: 1rem; text-align: center;">${headingToUse}</h1>`);
-      html = html.replace('<p class="hero-sub">The most organized archive of previous year question papers for Pune University students.</p>', `<p class="hero-sub">${description}</p>`);
+      html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, `<h1 style="font-size: clamp(2rem, 5vw, 3.8rem); font-family: 'DM Sans', sans-serif; letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: inline-block; padding-bottom: 0.1em; margin-bottom: 1rem; text-align: center;">${headingToUse}</h1>`);
+      html = html.replace(/<p class="hero-sub">[\s\S]*?<\/p>/i, `<p class="hero-sub">${description}</p>`);
 
       // Inject dynamic crawler text block (Mobile Optimized)
       const crawlerContent = `
