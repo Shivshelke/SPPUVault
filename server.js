@@ -229,7 +229,7 @@ async function generateSeoDirectory() {
 
   try {
     const File = require('./models/File');
-    const allCombinations = await File.find({ contentType: 'regular' }, 'year branch subject').lean();
+    const allCombinations = await File.find({ contentType: 'regular', year: { $in: ['first', 'second', 'third', 'fourth'] } }, 'year branch subject').lean();
 
     const grouped = {};
     allCombinations.forEach(f => {
@@ -1222,6 +1222,9 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
   </div>
 `;
     html = html.replace('<div id="seo-crawler-content" class="seo-crawler-container"></div>', crawlerContent);
+    if (subjectSlug && files.length === 0) {
+      html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, follow">');
+    }
 
     // Inject dynamic SEO footer directory links
     const directoryHtml = await generateSeoDirectory();
@@ -1450,6 +1453,9 @@ app.get('*', ensureDbConnected, async (req, res) => {
   </div>
 `;
       html = html.replace('<div id="seo-crawler-content" class="seo-crawler-container"></div>', crawlerContent);
+    if (subjectSlug && files.length === 0) {
+      html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, follow">');
+    }
 
       // Also inject directory links at bottom to ensure crawling continues deeply
       try {
