@@ -411,14 +411,41 @@ app.get('/bsc', (req, res) => {
   res.type('html').send(getStaticFile('bsc.html'));
 });
 
+// Gate non-live program URLs (Coming Soon & draft bsc_* routes, e.g. /bsc_aiml-year-..., /bca, /bcom, /bba, /mba, /bpharm)
+app.get(/^\/(?:bsc_(?:it|ds|cyber|aiml|regular|cs)-year-[^/]+(?:\/.*)?|(?:bca|bcom|bba|mba|bpharm)(?:\/.*)?)$/i, (req, res) => {
+  const base = getSiteBaseUrl(req);
+  const p = req.path.toLowerCase();
+  const csProg = getBscProgram('computer-science');
+  // If bsc_cs is live in future, let normal catalog/bsc handlers serve it
+  if (p.startsWith('/bsc_cs-year-') && csProg && csProg.status === 'live') {
+    return res.redirect(301, '/bsc/computer-science');
+  }
+  const seg = p.split('/').filter(Boolean)[0] || 'program';
+  const label = seg.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  let html = getStaticFile('index.html');
+  html = html.replace(/<meta name="robots"[^>]*>/gi, '<meta name="robots" content="noindex, follow">');
+  html = html.replace(/<title>[^<]+<\/title>/i, `<title>${label} — Coming Soon | SPPUVault</title>`);
+  html = html.replace(/<link rel="canonical"\s+href="[^"]+"/gi, `<link rel="canonical" href="${base}${req.path}"`);
+  html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, `<h1>${label} — Coming Soon</h1>`);
+  return res.status(200).type('text/html').send(html);
+});
+
 async function renderLiveBscProgram(req, res, programSlug, yearSlug, semSlug, subjectSlug) {
   const program = getBscProgram(programSlug);
-  if (!program || (program.status !== 'live' && program.status !== 'draft')) {
-    return res.status(404).type('text/html').send(getStaticFile('404.html') || '<!DOCTYPE html><html><body><h1>404 Not Found</h1></body></html>');
+  const base = getSiteBaseUrl(req);
+  if (!program || program.status !== 'live') {
+    const label = (program && program.name) || programSlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    let html = getStaticFile('bsc-computer-science.html') || getStaticFile('bsc.html') || getStaticFile('index.html');
+    html = html.replace(/<meta name="robots"[^>]*>/gi, '<meta name="robots" content="noindex, follow">');
+    if (!/name="robots"/i.test(html)) {
+      html = html.replace('</head>', '  <meta name="robots" content="noindex, follow">\n</head>');
+    }
+    html = html.replace(/<title>[^<]+<\/title>/i, `<title>${label} — Coming Soon | SPPUVault</title>`);
+    html = html.replace(/<link rel="canonical"\s+href="[^"]+"/gi, `<link rel="canonical" href="${base}${req.path}"`);
+    return res.status(200).type('text/html').send(html);
   }
 
   let html = getStaticFile('bsc-computer-science.html');
-  const base = getSiteBaseUrl(req);
   const yearCfg = yearSlug ? program.years?.[yearSlug.toLowerCase()] : null;
   if (yearSlug && !yearCfg) {
     return res.status(404).type('text/html').send(getStaticFile('404.html') || '<!DOCTYPE html><html><body><h1>404 Not Found</h1></body></html>');
@@ -437,10 +464,10 @@ async function renderLiveBscProgram(req, res, programSlug, yearSlug, semSlug, su
     allProgramFiles = await File.find(query).sort({ uploadDate: -1 }).lean();
   } catch (err) { console.error('renderLiveBscProgram error:', err); }
 
-  // Enforce Launch Gate: draft / unmet gate => noindex, nofollow
+  // Enforce Launch Gate: draft / unmet gate => noindex, follow
   const gate = evaluateBscLaunchGate(program, allProgramFiles);
   if (program.status !== 'live' || !gate.eligible) {
-    html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, nofollow">');
+    html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, follow">');
   }
 
   let subjectName = '';
@@ -1234,9 +1261,39 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         </li>`).join('\n      ')}\n    </ul>`
       : `<p>No papers uploaded yet for this catalog section. Check back soon!</p>`;
 
-    const seoIntroText = subjectSlug 
-      ? `Download Savitribai Phule Pune University (SPPU) Previous Year Question Papers (PYQs) for ${formattedSubject} (${formattedBranch || 'First Year'}). Access free PDF downloads for 2024 Pattern and 2019 Pattern Insem & Endsem exams.`
-      : `Browse all Pune University (SPPU) Engineering Previous Year Question Papers for ${formattedBranch || formattedYear + ' Year'}. Download branch-wise question papers.`;
+    const realPatterns = [...new Set(files.map(f => (f.pattern === '2019' ? '2019 Pattern' : '2024 Pattern')).filter(Boolean))];
+    const patternSummary = realPatterns.length ? realPatterns.join(' and ') : '2024 Pattern';
+    const hasInsem = files.some(f => /insem|in-sem/i.test(f.originalName || ''));
+    const hasEndsem = files.some(f => /endsem|end-sem/i.test(f.originalName || ''));
+    const examTypes = hasInsem && hasEndsem ? 'In-Sem and End-Sem' : (hasInsem ? 'In-Sem' : (hasEndsem ? 'End-Sem' : 'University'));
+
+    const seoIntroText = subjectSlug
+      ? `This archive provides ${files.length} verified Savitribai Phule Pune University (SPPU) ${formattedSubject} question paper${files.length === 1 ? '' : 's'} for ${formattedBranch || 'First Year (FE)'} (${formattedYear} Year) under the ${patternSummary}. Students can preview or directly download ${examTypes} PDFs without login to prepare for upcoming SPPU exams.`
+      : `Browse ${files.length} verified Pune University (SPPU) Engineering question papers for ${formattedBranch || formattedYear + ' Year'} (${patternSummary}). Select a subject below to view and download free ${examTypes} PDFs without login.`;
+
+    // On Year/Branch pages, list direct links to every live subject page in initial HTML
+    let branchSubjectsHtml = '';
+    if (!subjectSlug && files.length > 0) {
+      const seenSub = new Map();
+      files.forEach(f => {
+        if (!f.subject) return;
+        const key = slugify(f.subject);
+        if (!seenSub.has(key)) {
+          seenSub.set(key, { name: f.subject, url: getSeoUrl(year, f.branch || branchSlug || 'FE', f.subject), count: 0 });
+        }
+        seenSub.get(key).count++;
+      });
+      const subLinks = Array.from(seenSub.values()).sort((a, b) => a.name.localeCompare(b.name));
+      if (subLinks.length > 0) {
+        branchSubjectsHtml = `
+    <div style="margin: 1rem 0 1.5rem;">
+      <h3>Subjects in ${formattedBranch || formattedYear + ' Year'}</h3>
+      <ul>
+        ${subLinks.map(s => `<li><a href="${s.url}">${s.name} — SPPU ${formattedBranch || 'FE'} PYQ 2024 Pattern</a> (${s.count} PDF${s.count === 1 ? '' : 's'})</li>`).join('\n        ')}
+      </ul>
+    </div>`;
+      }
+    }
 
     // Build related internal links (back to year/branch + 3-5 related subjects in same branch)
     let relatedLinksHtml = '';
@@ -1267,6 +1324,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     <h3>Savitribai Phule Pune University (2024 Pattern) PDF Download</h3>
     <p>${seoIntroText}</p>
     ${relatedLinksHtml}
+    ${branchSubjectsHtml}
     ${dsaTableHtml}
     ${listHtml}
     <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(148,163,184,0.2);">

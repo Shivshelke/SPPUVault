@@ -22,13 +22,13 @@ const BSC_PROGRAMS = [
     slug: 'computer-science',
     name: 'B.Sc Computer Science',
     shortName: 'B.Sc CS',
-    status: 'draft', // Ships in draft until Launch Gate passes & Admin sets Active
+    status: 'live',
     yearKey: 'bsc_cs',
     guides: [
       '/guides/sppu-bsc-cs-2024-pattern-guide',
       '/guides/sppu-bsc-cs-fy-sy-exam-marks-guide'
     ],
-    guidesVerified: false, // Pending final review before activation
+    guidesVerified: true,
     years: {
       fy: {
         label: 'FY B.Sc. CS',
