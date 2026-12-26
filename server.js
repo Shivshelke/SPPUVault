@@ -368,6 +368,9 @@ app.get('/', ensureDbConnected, async (req, res) => {
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     html = html.replace(/https:\/\/sppuvault\.com/g, base);
+    if (!String(req.headers.host || '').includes('workers.dev')) {
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+    }
     res.type('html').send(html);
   } catch (err) {
     res.type('html').send(getStaticFile('index.html'));
@@ -588,6 +591,7 @@ app.use(express.static(path.join(BASE_DIR, 'public')));
 app.get('/robots.txt', (req, res) => {
   const base = getSiteBaseUrl(req);
   res.type('text/plain');
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
   res.send(`User-agent: *
 Allow: /
 Disallow: /admin/
@@ -653,6 +657,7 @@ Sitemap: ${base}/sitemap.xml`);
 // ── Google AdSense ads.txt ────────────────────────────────────────────────────
 app.get('/ads.txt', (req, res) => {
   res.type('text/plain');
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
   res.send('google.com, pub-6906861946957043, DIRECT, f08c47fec0942fa0');
 });
 
@@ -762,7 +767,7 @@ ${cleanedUrls.map(url => `  <url>
 </urlset>`;
 
     res.header('Content-Type', 'text/xml');
-    res.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.header('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600');
     res.send(sitemap.trim());
   } catch (err) {
     console.error('Sitemap generation error:', err);
@@ -938,6 +943,9 @@ app.get('/sppu-pyq-drive-2024-pattern', ensureDbConnected, async (req, res) => {
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     html = html.replace(/https:\/\/sppuvault\.com/g, base);
+    if (!String(req.headers.host || '').includes('workers.dev')) {
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+    }
     res.type('html').send(html);
   } catch (err) {
     console.error('PYQ Drive render error:', err);
@@ -1231,6 +1239,9 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
 
     console.log('[Catalog] 4. Sending generated HTML, length:', html.length);
+    if (!String(req.headers.host || '').includes('workers.dev')) {
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
+    }
     res.type('html').send(html);
   } catch (err) {
     console.error('[Catalog] Catched error:', err);
@@ -1463,6 +1474,9 @@ app.get('*', ensureDbConnected, async (req, res) => {
         html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
       } catch(e) {}
 
+      if (!String(req.headers.host || '').includes('workers.dev')) {
+        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
+      }
       return res.send(html);
     }
 

@@ -1,5 +1,5 @@
 /**
- * worker.js — Cloudflare Worker Entrypoint
+ * worker.js — Cloudflare Worker Entrypoint with Edge Cache for Public SEO Routes
  * Bridges Express into Cloudflare Workers via node:http and httpServerHandler.
  */
 import { createServer } from 'node:http';
@@ -9,4 +9,56 @@ import app from './server.js';
 const server = createServer(app);
 server.listen(8080);
 
-export default httpServerHandler(server);
+const nodeHandler = httpServerHandler(server);
+
+const CACHEABLE_PREFIXES = [
+  '/first-year',
+  '/second-year',
+  '/third-year',
+  '/final-year',
+  '/sppu-',
+  '/deld-',
+  '/guides/'
+];
+const CACHEABLE_EXACT = new Set([
+  '/',
+  '/robots.txt',
+  '/ads.txt',
+  '/sitemap.xml',
+  '/articles',
+  '/sgpa-calculator'
+]);
+
+function isCacheablePublicSeoRequest(request, url) {
+  if (request.method !== 'GET') return false;
+  if (url.hostname !== 'sppupyq.live') return false;
+  if (url.search) return false;
+  const accept = request.headers.get('accept') || '';
+  if (accept.includes('text/markdown')) return false;
+  const p = url.pathname;
+  return CACHEABLE_EXACT.has(p) || CACHEABLE_PREFIXES.some(pref => p.startsWith(pref));
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (!isCacheablePublicSeoRequest(request, url) || typeof caches === 'undefined' || !caches.default) {
+      return nodeHandler.fetch(request, env, ctx);
+    }
+
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    const cached = await caches.default.match(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const response = await nodeHandler.fetch(request, env, ctx);
+    if (response && response.status === 200) {
+      const cc = response.headers.get('cache-control') || '';
+      if (cc.includes('public')) {
+        ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+      }
+    }
+    return response;
+  }
+};
