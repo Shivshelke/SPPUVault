@@ -185,6 +185,39 @@ function getSeoUrl(year, branch, subject) {
   return newUrl;
 }
 
+const HOME_HEAD_DEFAULTS = {
+  title: 'SPPU PYQ 2024 Pattern — Free Question Papers PDF | SPPUVault',
+  description: 'Download SPPU PYQ 2024 Pattern PDFs free without login. Pune University FE, SE, TE & BE Insem and Endsem question papers for all branches on SPPUVault.',
+  canonicalPath: '/',
+  h1Html: 'SPPU PYQ 2024 Pattern — <span class="accent">Previous Year Question Papers</span>'
+};
+
+function updateSpaHead({ title, description, canonicalPath, h1Html }) {
+  if (title) {
+    document.title = title;
+    const ogT = document.querySelector('meta[property="og:title"]');
+    const twT = document.querySelector('meta[name="twitter:title"]');
+    if (ogT) ogT.setAttribute('content', title);
+    if (twT) twT.setAttribute('content', title);
+  }
+  if (description) {
+    const descEl = document.querySelector('meta[name="description"]');
+    const ogD = document.querySelector('meta[property="og:description"]');
+    const twD = document.querySelector('meta[name="twitter:description"]');
+    if (descEl) descEl.setAttribute('content', description);
+    if (ogD) ogD.setAttribute('content', description);
+    if (twD) twD.setAttribute('content', description);
+  }
+  if (canonicalPath) {
+    const canonEl = document.querySelector('link[rel="canonical"]');
+    if (canonEl) canonEl.setAttribute('href', `https://sppupyq.live${canonicalPath}`);
+  }
+  if (h1Html) {
+    const h1 = document.querySelector('.hero h1');
+    if (h1) h1.innerHTML = h1Html;
+  }
+}
+
 // ── Init ────────────────────────────────────────────────────────────────────
 async function init() {
   const seoCrawler = document.getElementById('seo-crawler-content');
@@ -487,6 +520,13 @@ async function selectYear(year) {
   }
   if (!yearData) return;
 
+  updateSpaHead({
+    title: `${yearData.label} — SPPU PYQ 2024 Pattern | SPPUVault`,
+    description: `Browse and download ${yearData.label} SPPU PYQ 2024 Pattern question papers in PDF format. Free Insem & Endsem papers for all engineering branches.`,
+    canonicalPath: getSeoUrl(year, null, null),
+    h1Html: `SPPU ${escHtml(yearData.label)} <span class="accent">PYQs</span>`
+  });
+
   const panel = document.getElementById('browserPanel');
   panel.style.display = 'block';
 
@@ -556,6 +596,12 @@ async function selectBranch(branch, yearData) {
   if (!isRouting) {
     history.pushState(null, '', getSeoUrl(currentYear, branch, null));
   }
+  updateSpaHead({
+    title: `${branch} — SPPU PYQ 2024 Pattern | SPPUVault`,
+    description: `Download ${branch} SPPU PYQ 2024 Pattern PDFs free without login. All Insem & Endsem question papers for engineering students.`,
+    canonicalPath: getSeoUrl(currentYear, branch, null),
+    h1Html: `SPPU ${escHtml(branch)} <span class="accent">PYQs</span>`
+  });
 
   // Highlight selected
   document.querySelectorAll('#branchGrid .tag').forEach(t =>
@@ -723,13 +769,18 @@ function buildSubjectTags(subjects, isGrouped = false) {
 
 // ── Subject selection ─────────────────────────────────────────────────────────
 async function selectSubject(subject, pattern = '2024') {
+  const seoPath = currentYear === 'first'
+    ? getSeoUrl(currentYear, 'FE', subject)
+    : getSeoUrl(currentYear, currentBranch, subject);
   if (!isRouting) {
-    if (currentYear === 'first') {
-      history.pushState(null, '', getSeoUrl(currentYear, 'FE', subject));
-    } else {
-      history.pushState(null, '', getSeoUrl(currentYear, currentBranch, subject));
-    }
+    history.pushState(null, '', seoPath);
   }
+  updateSpaHead({
+    title: `${subject} — SPPU PYQ 2024 Pattern | SPPUVault`,
+    description: `Download ${subject} SPPU PYQ 2024 Pattern PDFs free without login. Insem & Endsem question papers for ${currentBranch || 'First Year'}.`,
+    canonicalPath: seoPath,
+    h1Html: `SPPU ${escHtml(subject)} <span class="accent">PYQs</span>`
+  });
 
   document.querySelectorAll('#subjectGrid .tag').forEach(t => {
     if (!t.classList.contains('pattern-tab')) {
@@ -1111,24 +1162,37 @@ function goBack() {
   if (document.getElementById('fileStep').style.display !== 'none') {
     document.getElementById('fileStep').style.display = 'none';
     document.querySelectorAll('#subjectGrid .tag').forEach(t => t.classList.remove('active'));
+    const backPath = currentYear === 'first' ? getSeoUrl(currentYear, null, null) : getSeoUrl(currentYear, currentBranch, null);
     if (!isRouting) {
-      if (currentYear === 'first') {
-        history.pushState(null, '', getSeoUrl(currentYear, null, null));
-      } else {
-        history.pushState(null, '', getSeoUrl(currentYear, currentBranch, null));
-      }
+      history.pushState(null, '', backPath);
     }
+    const lbl = currentYear === 'first' ? 'First Year (FE)' : (currentBranch || 'SPPU');
+    updateSpaHead({
+      title: `${lbl} — SPPU PYQ 2024 Pattern | SPPUVault`,
+      description: `Download ${lbl} SPPU PYQ 2024 Pattern PDFs free without login.`,
+      canonicalPath: backPath,
+      h1Html: `SPPU ${escHtml(lbl)} <span class="accent">PYQs</span>`
+    });
     return;
   }
   if (document.getElementById('subjectStep').style.display !== 'none' && currentYear !== 'first' && !(currentYear && currentYear.startsWith('bsc_') && currentYear !== 'bsc_regular')) {
     document.getElementById('subjectStep').style.display = 'none';
     document.querySelectorAll('#branchGrid .tag').forEach(t => t.classList.remove('active'));
+    const yrPath = getSeoUrl(currentYear, null, null);
     if (!isRouting) {
-      history.pushState(null, '', getSeoUrl(currentYear, null, null));
+      history.pushState(null, '', yrPath);
     }
+    updateSpaHead({
+      title: `${currentYear} Year — SPPU PYQ 2024 Pattern | SPPUVault`,
+      description: `Browse ${currentYear} Year SPPU PYQ 2024 Pattern question papers.`,
+      canonicalPath: yrPath,
+      h1Html: `SPPU ${escHtml(currentYear)} Year <span class="accent">PYQs</span>`
+    });
     return;
   }
   document.getElementById('browserPanel').style.display = 'none';
+  if (!isRouting) history.pushState(null, '', '/');
+  updateSpaHead(HOME_HEAD_DEFAULTS);
   currentYear = null; currentBranch = null;
   if (!isRouting) {
     history.pushState(null, '', `/`);
@@ -2460,26 +2524,18 @@ function initHomepageCourseLayer() {
 }
 
 function initHeroCourseRotator() {
-  const el = document.getElementById('heroCourseWord');
   const subEl = document.getElementById('heroSubCourseWord');
-  if (!el) return;
-  const courses = ['Engineering', 'B.Sc', 'BCA', 'B.Com', 'BBA', 'MBA', 'B.Pharm'];
+  if (!subEl) return;
+  const courses = ['Engineering', 'B.Sc'];
   let idx = 0;
   setInterval(() => {
     idx = (idx + 1) % courses.length;
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(6px)';
-    if (subEl) subEl.style.opacity = '0';
+    subEl.style.opacity = '0';
     setTimeout(() => {
-      el.textContent = courses[idx];
-      el.style.opacity = '1';
-      el.style.transform = 'translateY(0)';
-      if (subEl) {
-        subEl.textContent = courses[idx];
-        subEl.style.opacity = '1';
-      }
+      subEl.textContent = courses[idx];
+      subEl.style.opacity = '1';
     }, 220);
-  }, 2200);
+  }, 2600);
 }
 
 

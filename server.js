@@ -61,10 +61,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(jwtSessionMiddleware);
 
-// Canonical Domain Redirect & Staging Noindex
+// Canonical Domain Redirect: www.sppupyq.live and workers.dev -> sppupyq.live (excluding /api/*)
 app.use((req, res, next) => {
   const host = req.headers['x-forwarded-host'] || req.headers.host || '';
   if (host.startsWith('www.sppupyq.live')) {
+    return res.redirect(301, `https://sppupyq.live${req.originalUrl}`);
+  }
+  if (host.includes('workers.dev') && !req.path.startsWith('/api/')) {
     return res.redirect(301, `https://sppupyq.live${req.originalUrl}`);
   }
   if (host.includes('workers.dev') || host.includes('vercel.app')) {
@@ -366,6 +369,28 @@ app.get('/', ensureDbConnected, async (req, res) => {
     let html = getStaticFile('index.html');
     const directoryHtml = await generateSeoDirectory();
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
+
+    // SSR real paper counts into homepage so non-JS crawlers see real counts (no "0 papers" or skeleton jump)
+    try {
+      const File = require('./models/File');
+      const [total, allFiles] = await Promise.all([
+        File.countDocuments(),
+        File.find({ contentType: 'regular' }, 'year').lean()
+      ]);
+      const counts = { first: 0, second: 0, third: 0, fourth: 0 };
+      allFiles.forEach(f => {
+        if (counts[f.year] !== undefined) counts[f.year]++;
+      });
+      html = html.replace(
+        /<span class="stat-num" id="statTotal">[\s\S]*?<\/span>/,
+        `<span class="stat-num" id="statTotal">${total}</span>`
+      );
+      ['first', 'second', 'third', 'fourth'].forEach(yr => {
+        const re = new RegExp(`<div class="year-count" id="count-${yr}">[\\s\\S]*?<\\/div>`);
+        html = html.replace(re, `<div class="year-count" id="count-${yr}">${counts[yr]} papers</div>`);
+      });
+    } catch (_) {}
+
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     html = html.replace(/https:\/\/sppuvault\.com/g, base);
     if (!String(req.headers.host || '').includes('workers.dev')) {
@@ -585,7 +610,7 @@ app.use((req, res, next) => {
 });
 
 // ── Static files ──────────────────────────────────────────────────────────────
-app.use(express.static(path.join(BASE_DIR, 'public')));
+app.use(express.static(path.join(BASE_DIR, 'public'), { extensions: ['html'] }));
 
 // ── SEO Files ─────────────────────────────────────────────────────────────────
 app.get('/robots.txt', (req, res) => {
@@ -671,29 +696,33 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     let configDoc = await CategoryConfig.findOne({ key: 'years_config' });
     let yearsConfig = configDoc ? configDoc.years : {};
 
-    // Create a set of unique valid public URLs (no duplicates, private, or non-indexable URLs)
-    const urls = new Set();
-    urls.add(`${base}/`);
-    urls.add(`${base}/articles`);
-    urls.add(`${base}/about`);
-    urls.add(`${base}/contact`);
-    urls.add(`${base}/sgpa-calculator`);
-    urls.add(`${base}/sppu-previous-year-question-paper-2024-pattern`);
-    urls.add(`${base}/sppu-pyq-drive-2024-pattern`);
-    urls.add(`${base}/sppu-dsa-question-paper-2024-pattern`);
-    urls.add(`${base}/deld-subject-in-engineering`);
-    urls.add(`${base}/sppu-m2-pyq`);
-    urls.add(`${base}/bsc`);
+    const urlsMap = new Map(); // url -> { lastmod, priority }
+    const addUrl = (u, priority = '0.7', lastmod = null) => {
+      if (!urlsMap.has(u)) urlsMap.set(u, { priority, lastmod });
+    };
+
+    addUrl(`${base}/`, '1.0');
+    addUrl(`${base}/articles`, '0.8');
+    addUrl(`${base}/about`, '0.6');
+    addUrl(`${base}/contact`, '0.6');
+    addUrl(`${base}/sgpa-calculator`, '0.8');
+    addUrl(`${base}/sppu-previous-year-question-paper-2024-pattern`, '0.8');
+    addUrl(`${base}/sppu-pyq-drive-2024-pattern`, '0.9');
+    addUrl(`${base}/sppu-dsa-question-paper-2024-pattern`, '0.8');
+    addUrl(`${base}/deld-subject-in-engineering`, '0.8');
+    addUrl(`${base}/sppu-m2-pyq`, '0.8');
+    addUrl(`${base}/bsc`, '0.8');
     for (const prog of getLiveBscPrograms()) {
-      urls.add(`${base}/bsc/${prog.slug}`);
+      addUrl(`${base}/bsc/${prog.slug}`, '0.8');
       try {
-        const bcsFiles = await File.find({ year: prog.yearKey, contentType: 'regular', pattern: '2024' }, 'branch semester subject').lean();
+        const bcsFiles = await File.find({ year: prog.yearKey, contentType: 'regular', pattern: '2024' }, 'branch semester subject uploadDate').lean();
         if (bcsFiles.length >= 20 && (prog.guides || []).length >= 2) {
           bcsFiles.forEach(f => {
             if (!f.branch || !f.subject) return;
             const ySlug = f.branch.startsWith('FY') ? 'fy' : f.branch.startsWith('SY') ? 'sy' : 'ty';
             const semSlug = f.semester && f.semester !== 'any' ? `sem-${f.semester}` : (ySlug === 'fy' ? 'sem-1' : ySlug === 'sy' ? 'sem-3' : 'sem-5');
-            urls.add(`${base}/bsc/${prog.slug}/${ySlug}/${semSlug}/${slugify(f.subject)}`);
+            const lm = f.uploadDate ? new Date(f.uploadDate).toISOString().split('T')[0] : null;
+            addUrl(`${base}/bsc/${prog.slug}/${ySlug}/${semSlug}/${slugify(f.subject)}`, '0.7', lm);
           });
         }
       } catch (_) {}
@@ -707,34 +736,35 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
       'sppu-sgpa-cgpa-percentage-conversion-guide',
       'sppu-bsc-cs-2024-pattern-guide',
       'sppu-bsc-cs-fy-sy-exam-marks-guide'
-    ].forEach(gSlug => urls.add(`${base}/guides/${gSlug}`));
+    ].forEach(gSlug => addUrl(`${base}/guides/${gSlug}`, '0.7'));
 
     // Add Year & Branch catalog pages (skip empty subject shells to save crawl budget)
     const yearOrder = ['first', 'second', 'third', 'fourth'];
     yearOrder.forEach(y => {
-      urls.add(`${base}${getSeoUrl(y, null, null)}`);
+      addUrl(`${base}${getSeoUrl(y, null, null)}`, '0.8');
     });
 
     for (const [yearKey, yearVal] of Object.entries(yearsConfig)) {
       if (!yearOrder.includes(yearKey) || yearKey === 'first') continue;
       const branches = yearVal.branches || [];
       branches.forEach(br => {
-        urls.add(`${base}${getSeoUrl(yearKey, br, null)}`);
+        addUrl(`${base}${getSeoUrl(yearKey, br, null)}`, '0.8');
       });
     }
 
-    // Populate Engineering Subject URLs only where actual files exist in DB (B.Sc URLs are handled above when live)
-    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject').lean();
+    // Populate Engineering Subject URLs only where actual files exist in DB (with real lastmod from uploadDate)
+    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate').lean();
     files.forEach(f => {
+      const lm = f.uploadDate ? new Date(f.uploadDate).toISOString().split('T')[0] : null;
       if (f.year) {
         if (f.year === 'first') {
           if (f.subject) {
-            urls.add(`${base}${getSeoUrl('first', 'FE', f.subject)}`);
+            addUrl(`${base}${getSeoUrl('first', 'FE', f.subject)}`, '0.7', lm);
           }
         } else if (f.branch) {
-          urls.add(`${base}${getSeoUrl(f.year, f.branch, null)}`);
+          addUrl(`${base}${getSeoUrl(f.year, f.branch, null)}`, '0.8', lm);
           if (f.subject) {
-            urls.add(`${base}${getSeoUrl(f.year, f.branch, f.subject)}`);
+            addUrl(`${base}${getSeoUrl(f.year, f.branch, f.subject)}`, '0.7', lm);
           }
         }
       }
@@ -743,26 +773,26 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     // Populate published Marketplace Products into sitemap
     try {
       const Product = require('./models/Product');
-      const marketplaceProducts = await Product.find({ isPublished: { $ne: false } }, '_id slug').lean();
+      const marketplaceProducts = await Product.find({ isPublished: { $ne: false } }, '_id slug updatedAt createdAt').lean();
       marketplaceProducts.forEach(prod => {
         const prodIdentifier = prod.slug || prod._id;
         if (prodIdentifier) {
-          urls.add(`${base}/product?id=${prodIdentifier}`);
+          const dt = prod.updatedAt || prod.createdAt;
+          const lm = dt ? new Date(dt).toISOString().split('T')[0] : null;
+          addUrl(`${base}/product?id=${prodIdentifier}`, '0.5', lm);
         }
       });
     } catch (_) {}
 
-    const cleanedUrls = Array.from(urls)
-      .map(url => url.replace(/data-structures-algoriths/g, 'data-structures-algorithms'))
-      .filter(url => url.includes('/guides/') || (!url.includes('2025-pattern') && !url.includes('sppu-2025')));
+    const cleanedEntries = Array.from(urlsMap.entries())
+      .map(([url, meta]) => [url.replace(/data-structures-algoriths/g, 'data-structures-algorithms'), meta])
+      .filter(([url]) => url.includes('/guides/') || (!url.includes('2025-pattern') && !url.includes('sppu-2025')));
 
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${cleanedUrls.map(url => `  <url>
-    <loc>${url.replace(/&/g, '&amp;')}</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${url.includes('-year') ? '0.8' : '1.0'}</priority>
+${cleanedEntries.map(([url, meta]) => `  <url>
+    <loc>${url.replace(/&/g, '&amp;')}</loc>${meta.lastmod ? `\n    <lastmod>${meta.lastmod}</lastmod>` : ''}
+    <priority>${meta.priority}</priority>
   </url>`).join('\n')}
 </urlset>`;
 
@@ -1008,14 +1038,14 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       title = `Engineering Mathematics II (M2) – SPPU PYQ ${patternLabel} | SPPUVault`;
       description = `Download SPPU Engineering Mathematics II (M2) previous year question papers (PYQs) for ${patternLabel}. Free Insem and Endsem FE PDF downloads on SPPUVault.`;
     } else if (resolvedSubject) {
-      title = `${formattedSubject} SPPU PYQ ${patternLabel} (Insem & Endsem) | ${formattedBranch || 'First Year'} — SPPUVault`;
-      description = `Download Savitribai Phule Pune University (SPPU) Insem & Endsem previous year question papers (PYQs) for ${formattedSubject} (${formattedBranch || 'First Year'}). Free PDF downloads for ${patternLabel}.`;
+      title = `${formattedSubject} — SPPU PYQ ${patternLabel} | SPPUVault`;
+      description = `Download ${formattedSubject} SPPU PYQ ${patternLabel} PDFs free without login. Insem & Endsem question papers for ${formattedBranch || 'First Year'} (${formattedYear} Year).`;
     } else if (resolvedBranch) {
-      title = `${formattedBranch} (${formattedYear} Year) SPPU Engineering PYQs (Insem & Endsem) — SPPUVault`;
-      description = `Access Savitribai Phule Pune University (SPPU) Engineering ${formattedBranch} branch previous year question papers (PYQs) for Insem & Endsem exams.`;
+      title = `${formattedBranch} (${formattedYear} Year) — SPPU PYQ ${patternLabel} | SPPUVault`;
+      description = `Download ${formattedBranch} SPPU PYQ ${patternLabel} PDFs free without login. All Insem & Endsem question papers for ${formattedYear} Year engineering.`;
     } else if (year) {
-      title = `${formattedYear} Year SPPU Engineering PYQs (Insem & Endsem) — SPPUVault`;
-      description = `Browse Savitribai Phule Pune University (SPPU) Engineering previous year question papers (PYQs) for ${formattedYear} Year Insem & Endsem exams.`;
+      title = `${formattedYear} Year — SPPU PYQ ${patternLabel} | SPPUVault`;
+      description = `Browse and download ${formattedYear} Year SPPU PYQ ${patternLabel} question papers in PDF format. Free Insem & Endsem papers for all engineering branches.`;
     }
 
     // Construct Breadcrumbs
@@ -1110,15 +1140,15 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     html = html.replace(/https:\/\/sppuvault\.com/g, base);
 
-    // Replace Meta Tags dynamically
+    // Replace Meta Tags dynamically (handles multiline attributes)
     html = html.replace(/<title>[^<]+<\/title>/g, `<title>${title}</title>`);
-    html = html.replace(/<meta name="title" content="[^"]+"/g, `<meta name="title" content="${title}"`);
-    html = html.replace(/<meta name="description" content="[^"]+"/g, `<meta name="description" content="${description}"`);
-    html = html.replace(/<meta property="og:title" content="[^"]+"/g, `<meta property="og:title" content="${title}"`);
-    html = html.replace(/<meta property="og:description" content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
-    html = html.replace(/<meta property="twitter:title" content="[^"]+"/g, `<meta property="twitter:title" content="${title}"`);
-    html = html.replace(/<meta property="twitter:description" content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
-    html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${base}${req.originalUrl}"`);
+    html = html.replace(/<meta name="title"\s+content="[^"]+"/gi, `<meta name="title" content="${title}"`);
+    html = html.replace(/<meta name="description"\s+content="[^"]+"/gi, `<meta name="description" content="${description}"`);
+    html = html.replace(/<meta property="og:title"\s+content="[^"]+"/gi, `<meta property="og:title" content="${title}"`);
+    html = html.replace(/<meta property="og:description"\s+content="[^"]+"/gi, `<meta property="og:description" content="${description}"`);
+    html = html.replace(/<meta (?:name|property)="twitter:title"\s+content="[^"]+"/gi, `<meta name="twitter:title" content="${title}"`);
+    html = html.replace(/<meta (?:name|property)="twitter:description"\s+content="[^"]+"/gi, `<meta name="twitter:description" content="${description}"`);
+    html = html.replace(/<link rel="canonical"\s+href="[^"]+"/gi, `<link rel="canonical" href="${base}${req.path}"`);
 
     // Inject Breadcrumb Schema & FAQ Schema
     const schemaScript = `
@@ -1208,12 +1238,35 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       ? `Download Savitribai Phule Pune University (SPPU) Previous Year Question Papers (PYQs) for ${formattedSubject} (${formattedBranch || 'First Year'}). Access free PDF downloads for 2024 Pattern and 2019 Pattern Insem & Endsem exams.`
       : `Browse all Pune University (SPPU) Engineering Previous Year Question Papers for ${formattedBranch || formattedYear + ' Year'}. Download branch-wise question papers.`;
 
+    // Build related internal links (back to year/branch + 3-5 related subjects in same branch)
+    let relatedLinksHtml = '';
+    try {
+      const parentUrl = branchSlug ? getSeoUrl(year, branchSlug, null) : getSeoUrl(year, null, null);
+      const parentLabel = formattedBranch ? `${formattedBranch} (${formattedYear} Year) PYQs` : `${formattedYear} Year FE PYQs`;
+      let sibHtml = '';
+      if (subjectSlug) {
+        const sibQuery = { contentType: 'regular', year };
+        const branchForSib = (files[0] && files[0].branch) || formattedBranch;
+        if (branchSlug && branchSlug !== 'FE' && branchForSib) {
+          sibQuery.branch = new RegExp(`^${branchForSib.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+        }
+        const sibDocs = await require('./models/File').find(sibQuery, 'subject').lean();
+        const sibSubjects = [...new Set(sibDocs.map(d => d.subject).filter(Boolean))];
+        const related = sibSubjects.filter(s => s && slugify(s) !== subjectSlug.toLowerCase()).slice(0, 5);
+        if (related.length) {
+          sibHtml = ` | Related subjects: ${related.map(s => `<a href="${getSeoUrl(year, branchSlug || 'FE', s)}">${s} PYQs</a>`).join(' · ')}`;
+        }
+      }
+      relatedLinksHtml = `<p style="margin-top:0.75rem;"><strong>Browse more:</strong> <a href="${parentUrl}">← Back to ${parentLabel}</a>${sibHtml}</p>`;
+    } catch (_) {}
+
     const crawlerSubjectLabel = formattedSubject || formattedBranch || `${formattedYear} Year`;
     const crawlerContent = `
   <div id="seo-crawler-content" class="seo-crawler-container">
     <h2>SPPU ${crawlerSubjectLabel} Previous Year Question Papers (PYQ)</h2>
-    <h3>Savitribai Phule Pune University (2024 &amp; 2025 Pattern) PDF Download</h3>
+    <h3>Savitribai Phule Pune University (2024 Pattern) PDF Download</h3>
     <p>${seoIntroText}</p>
+    ${relatedLinksHtml}
     ${dsaTableHtml}
     ${listHtml}
     <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(148,163,184,0.2);">
@@ -1439,12 +1492,12 @@ app.get('*', ensureDbConnected, async (req, res) => {
       // Replace Meta Tags dynamically
       html = html.replace(/<title>[^<]+<\/title>/g, `<title>${title}</title>`);
       html = html.replace(/<meta name="title" content="[^"]+"/g, `<meta name="title" content="${title}"`);
-      html = html.replace(/<meta name="description" content="[^"]+"/g, `<meta name="description" content="${description}"`);
-      html = html.replace(/<meta property="og:title" content="[^"]+"/g, `<meta property="og:title" content="${title}"`);
-      html = html.replace(/<meta property="og:description" content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
-      html = html.replace(/<meta property="twitter:title" content="[^"]+"/g, `<meta property="twitter:title" content="${title}"`);
-      html = html.replace(/<meta property="twitter:description" content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
-      html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${base}${req.originalUrl}"`);
+      html = html.replace(/<meta name="description"\s+content="[^"]+"/gi, `<meta name="description" content="${description}"`);
+      html = html.replace(/<meta property="og:title"\s+content="[^"]+"/gi, `<meta property="og:title" content="${title}"`);
+      html = html.replace(/<meta property="og:description"\s+content="[^"]+"/gi, `<meta property="og:description" content="${description}"`);
+      html = html.replace(/<meta (?:name|property)="twitter:title"\s+content="[^"]+"/gi, `<meta name="twitter:title" content="${title}"`);
+      html = html.replace(/<meta (?:name|property)="twitter:description"\s+content="[^"]+"/gi, `<meta name="twitter:description" content="${description}"`);
+      html = html.replace(/<link rel="canonical"\s+href="[^"]+"/gi, `<link rel="canonical" href="${base}${req.path}"`);
 
       // Dynamic Hero Header replacement
       const headingToUse = customHeading || searchKeyword;
@@ -1464,9 +1517,6 @@ app.get('*', ensureDbConnected, async (req, res) => {
   </div>
 `;
       html = html.replace('<div id="seo-crawler-content" class="seo-crawler-container"></div>', crawlerContent);
-    if (subjectSlug && files.length === 0) {
-      html = html.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex, follow">');
-    }
 
       // Also inject directory links at bottom to ensure crawling continues deeply
       try {
