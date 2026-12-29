@@ -455,7 +455,8 @@ async function handleUrlRouting() {
           } else if (typeof configSubjects === 'object' && configSubjects !== null) {
             flatConfigSubjects = [
               ...(configSubjects["2024 Pattern"] || []),
-              ...(configSubjects["2019 Pattern"] || [])
+              ...(configSubjects["2019 Pattern"] || []),
+              ...(configSubjects["2025 Pattern"] || [])
             ];
           }
 
@@ -579,6 +580,18 @@ async function selectYear(year) {
     document.getElementById('subjectStep').style.display = 'block';
     currentBranch = 'FE';
     buildSubjectTags(yearData.subjects);
+    try {
+      const response=await fetch('/api/files?year=first');
+      if (!response.ok || currentYear !== 'first') return;
+      const papers=await response.json();
+      if (currentYear !== 'first') return;
+      const groups = {};
+      for (const code of ['2024','2019','2025']) {
+        const names=papers.filter(f=>(f.pattern || '2024')===code).map(f=>f.subject);
+        groups[code+' Pattern']=[...new Set([...(code==='2024'?yearData.subjects:[]),...names])];
+      }
+      buildSubjectTags(groups,true);
+    } catch { /* Keep configured subjects available during transient API errors. */ }
   } else {
     yearData.branches.forEach(branch => {
       const tag = document.createElement('div');
@@ -848,12 +861,8 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
                 </thead>
                 <tbody>
                   ${files.map(f => {
-          const pat = '2024 Pattern';
-          let session = 'Official Exam Paper';
-          if (/dec.*2025/i.test(f.originalName)) session = 'Dec 2025 (Insem)';
-          else if (/2025/i.test(f.originalName)) session = '2025 Session';
-          else if (/2024/i.test(f.originalName)) session = '2024 Session';
-          else if (/_(\\d+)\\.pdf/i.test(f.originalName)) session = `Exam Paper #${f.originalName.match(/_(\\d+)\\.pdf/i)[1]}`;
+          const pat = escHtml(f.pattern || '2024') + ' Pattern';
+          const session = f.originalName?.match(/^(?:FE|SE|TE|BE)[-_ ](?:2019|2024|2025)[-_ ]((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[-_ ]20[0-9]{2})(?=[-_ ])/i)?.[1] || 'Session unconfirmed';
           return `
                     <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
                       <td style="padding:8px 10px;"><span style="color:#10b981; font-weight:600;">${pat}</span></td>
@@ -927,7 +936,7 @@ function renderFileGrid(files, gridId) {
       ? `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;">PINNED</span>`
       : '';
 
-    const patternBadge = `<span class="file-pattern-tag">2024 Pattern</span>`;
+    const patternBadge = `<span class="file-pattern-tag">${escHtml(f.pattern || "2024")} Pattern</span>`;
     const yearMapLabel = { first: 'FE', second: 'SE', third: 'TE', fourth: 'BE' };
     const courseYearLabel = f.year === 'bsc_cs'
       ? `B.Sc CS / ${(f.branch || '').replace(' B.Sc. CS', '') || 'FY'}`

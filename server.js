@@ -24,6 +24,7 @@ if (typeof require !== 'undefined' && require.main === module) {
 
 // Middleware to ensure DB is connected for database-reliant routes
 const fallback = require('./utils/publicFallback');
+const { catalogLinks, examYear } = require('./utils/catalog');
 const ensureDbConnected = async (req, res, next) => {
   try {
     await connectDB();
@@ -350,11 +351,11 @@ app.use((req, res, next) => {
     const base = getSiteBaseUrl(req);
     const md = `# SPPUVault — Savitribai Phule Pune University (SPPU) Engineering PYQs & Notes
 
-> Free, organized portal for SPPU 2024 Pattern (NEP), 2025 Pattern, and 2019 Pattern Previous Year Question Papers (Insem & Endsem), Handwritten Notes, Solved Micros, and SGPA Calculator.
+> Free, organized portal for SPPU Previous Year Question Papers by syllabus and exam session (Insem & Endsem), Handwritten Notes, Solved Micros, and SGPA Calculator.
 
 - **Current URL:** ${base}${req.originalUrl}
 - **Homepage & Browser:** ${base}/
-- **Complete PYQ Drive (2024 & 2025 Pattern):** ${base}/sppu-pyq-drive-2024-pattern
+- **Complete PYQ Drive:** ${base}/sppu-pyq-drive-2024-pattern
 - **SGPA & CGPA Calculator:** ${base}/sgpa-calculator
 - **Marketplace (Topper Notes & Micros):** ${base}/marketplace
 - **Study Guides & Passing Rules:** ${base}/articles
@@ -379,8 +380,9 @@ app.get('/', ensureDbConnected, async (req, res) => {
       const File = require('./models/File');
       const [total, allFiles] = await Promise.all([
         File.countDocuments(),
-        File.find({ contentType: 'regular' }, 'year').lean()
+        File.find({ contentType: 'regular' }, 'year pattern originalName').lean()
       ]);
+      html = html.replace('<!-- catalog-links -->', catalogLinks(allFiles));
       const counts = { first: 0, second: 0, third: 0, fourth: 0 };
       allFiles.forEach(f => {
         if (counts[f.year] !== undefined) counts[f.year]++;
@@ -598,6 +600,7 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
 });
 
 // ── Complete SPPU PYQ Drive 2024 Pattern Route ────────────────────────────────
+app.get('/exams/:session(20[0-9]{2})', ensureDbConnected, require('./routes/patterns'));
 app.get('/papers/:pattern(2019|2024|2025)', ensureDbConnected, require('./routes/patterns'));
 app.get('/sppu-pyq-drive-2024-pattern', ensureDbConnected, async (req, res) => {
   try {
@@ -830,9 +833,11 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     }
 
     // Populate Engineering Subject URLs only where actual files exist in DB (with real lastmod from uploadDate)
-    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate pattern').lean();
+    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate pattern originalName').lean();
     files.forEach(f => {
       const lm = f.uploadDate ? new Date(f.uploadDate).toISOString().split('T')[0] : null;
+      const session = examYear(f);
+      if (session) addUrl(`${base}/exams/${session}`, '0.8', lm);
       const pattern = f.pattern || '2024';
       if (['2019','2024','2025'].includes(pattern)) addUrl(`${base}/papers/${pattern}`, '0.8', lm);
       if (f.year) {
@@ -905,12 +910,8 @@ app.get('/catalog/:year/:branch?/:subject?', (req, res) => {
 app.get('/second-year-aiml-engineering/data-structures-algoriths', (req, res) => {
   return res.redirect(301, '/second-year-aiml-engineering/data-structures-algorithms');
 });
-app.get('/sppu-2025-pattern', (req, res) => {
-  return res.redirect(301, '/sppu-pyq-2024-pattern');
-});
-app.get('/sppu-question-paper-2019-pattern', (req, res) => {
-  return res.redirect(301, '/sppu-pyq-drive-2024-pattern');
-});
+app.get(['/sppu-2025-pattern','/sppu-pyq-2025-pattern','/sppu-question-paper-2025-pattern'], (req,res)=>res.redirect(302,'/papers/2025'));
+app.get(['/sppu-question-paper-2019-pattern','/sppu-pyq-2019-pattern'], (req,res)=>res.redirect(302,'/papers/2019'));
 app.get('/deld', (req, res) => {
   return res.redirect(301, '/second-year-computer-engineering/digital-electronics-and-logic-design');
 });
@@ -930,7 +931,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     const { yearSlug, subjectSlug } = req.params;
     
     if (yearSlug && yearSlug.includes('2025-pattern')) {
-      return res.redirect(301, '/' + yearSlug.replace(/2025-pattern/g, '2024-pattern'));
+      return res.redirect(302, '/papers/2025');
     }
 
     // Regex to match the new SEO-friendly year slugs e.g., first-year-fe-engineering
@@ -953,7 +954,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     console.log('[Catalog] 2. Resolved branch/subject:', resolvedBranch, resolvedSubject);
 
     const is2019 = (subjectSlug && subjectSlug.includes('2019')) || (resolvedSubject && resolvedSubject.includes('2019'));
-    const patternLabel = is2019 ? '2019 Pattern (legacy)' : '2024 Pattern';
+    const patternLabel = is2019 ? '2019 Pattern (legacy)' : 'Engineering';
 
     // Check for specific striking-distance subject abbreviations
     const isDsa = /data\s*structures?|dsa/i.test(resolvedSubject || '') || /data-structures?|dsa/i.test(subjectSlug || '');
@@ -1142,12 +1143,8 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
           </thead>
           <tbody>
             ${files.map(f => {
-              const pat = f.pattern === '2019' ? '2019 Pattern (legacy)' : '2024 Pattern';
-              let session = 'Official Exam Paper';
-              if (/dec.*2025/i.test(f.originalName)) session = 'Dec 2025 (Insem)';
-              else if (/2025/i.test(f.originalName)) session = '2025 Session';
-              else if (/2024/i.test(f.originalName)) session = '2024 Session';
-              else if (/_(\d+)\.pdf/i.test(f.originalName)) session = `Exam Paper #${f.originalName.match(/_(\d+)\.pdf/i)[1]}`;
+              const pat = f.pattern === '2019' ? '2019 Pattern (legacy)' : f.pattern === '2025' ? '2025 Pattern' : '2024 Pattern';
+              const session = examYear(f) || 'Session unconfirmed';
               return `
               <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                 <td style="padding: 10px 14px;"><span style="color:#10b981; font-weight:600;">${pat}</span></td>
@@ -1173,7 +1170,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         </li>`).join('\n      ')}\n    </ul>`
       : `<p>No papers uploaded yet for this catalog section. Check back soon!</p>`;
 
-    const realPatterns = [...new Set(files.map(f => (f.pattern === '2019' ? '2019 Pattern' : '2024 Pattern')).filter(Boolean))];
+    const realPatterns = [...new Set(files.map(f => (f.pattern === '2019' ? '2019 Pattern' : f.pattern === '2025' ? '2025 Pattern' : '2024 Pattern')).filter(Boolean))];
     const patternSummary = realPatterns.length ? realPatterns.join(' and ') : '2024 Pattern';
     const hasInsem = files.some(f => /insem|in-sem/i.test(f.originalName || ''));
     const hasEndsem = files.some(f => /endsem|end-sem/i.test(f.originalName || ''));
@@ -1334,12 +1331,8 @@ app.get('*', ensureDbConnected, async (req, res) => {
               </thead>
               <tbody>
                 ${dsaFiles.map(f => {
-                  const pat = f.pattern === '2019' ? '2019 Pattern (legacy)' : '2024 Pattern';
-                  let session = 'Official Exam Paper';
-                  if (/dec.*2025/i.test(f.originalName)) session = 'Dec 2025 (Insem)';
-                  else if (/2025/i.test(f.originalName)) session = '2025 Session';
-                  else if (/2024/i.test(f.originalName)) session = '2024 Session';
-                  else if (/_(\d+)\.pdf/i.test(f.originalName)) session = `Exam Paper #${f.originalName.match(/_(\d+)\.pdf/i)[1]}`;
+                  const pat = f.pattern === '2019' ? '2019 Pattern (legacy)' : f.pattern === '2025' ? '2025 Pattern' : '2024 Pattern';
+                  const session = examYear(f) || 'Session unconfirmed';
                   return `
                   <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
                     <td style="padding: 10px 14px;"><span style="color:#10b981; font-weight:600;">${pat}</span></td>
@@ -1432,7 +1425,7 @@ app.get('*', ensureDbConnected, async (req, res) => {
         extraCrawlerHtml = `
         <div style="margin: 1.5rem 0;">
           <h4 style="color: var(--accent); margin-bottom: 0.75rem;">Archived 2019 Pattern (legacy) Exam Papers:</h4>
-          <p style="color: var(--text-secondary); font-size: 0.9rem;">Showing top verified 2019 pattern papers. All 471 legacy papers can also be accessed through the branch catalog.</p>
+          <p style="color: var(--text-secondary); font-size: 0.9rem;">Showing ${files2019.length} matching resources.</p>
           <ul>
             ${files2019.map(f => `
               <li>

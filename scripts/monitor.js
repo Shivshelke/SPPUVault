@@ -10,7 +10,14 @@ async function check() {
   const xml=await (await get('/sitemap.xml')).text();
   const urls=Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1]);
   assert.ok(urls.length>7,'Only fallback sitemap available');
-  assert.ok((await (await get('/')).text()).includes('/study#practice'));
+  const home=await (await get('/')).text();
+  assert.ok(home.includes('/study#practice'));
+  const collections=new Set(Array.from(home.matchAll(/href="(\/(?:papers|exams)\/\d{4})"/g),m=>m[1]));
+  assert.ok(collections.size,'No public collections on homepage');
+  for (const path of collections) {
+    const html=await (await get(path)).text();
+    assert.ok(html.includes('<li><a href=') && !html.includes('noindex'), 'Empty collection '+path);
+  }
   const drive=await (await get('/sppu-pyq-drive-2024-pattern')).text();
   const ids=[...new Set(Array.from(drive.matchAll(/href="\/api\/download\/([a-f0-9]{24})"/g),m=>m[1]))];
   assert.ok(ids.length,'No direct papers');
@@ -34,6 +41,9 @@ async function check() {
       } catch { failures.push(id); }
     }
     assert.deepEqual(failures,[],'Check paper IDs '+failures.join(', '));
+  }
+  if(!process.env.GSC_CREDENTIALS && process.env.CHECK_PDFS==='yes') {
+    console.warn('::warning::Search Console inspection skipped. Configure GSC_CREDENTIALS for the site property.');
   }
   if(process.env.GSC_CREDENTIALS) {
     const {GoogleAuth}=require('google-auth-library');

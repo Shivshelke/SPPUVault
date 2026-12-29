@@ -17,6 +17,15 @@
     } catch {report.textContent='Metrics unavailable. Check your admin session and database connection.';}
   }
   byId('refreshReport').onclick=refresh;
+  byId('testAI').onclick=async()=>{
+    const el=byId('aiStatus');
+    el.textContent='Checking model access…';
+    try {
+      const response=await fetch('/admin/study-model');
+      if(!response.ok) throw Error();
+      el.textContent=(await response.json()).status;
+    } catch { el.textContent='Check the admin session and retry.'; }
+  };
   let interval;
   byId('operations').ontoggle=event=>{
     clearInterval(interval);
@@ -27,9 +36,9 @@
   byId('batchFiles').onchange=async()=>{
     queue.replaceChildren();
     const files=Array.from(byId('batchFiles').files);
-    const year=selected('upYear'), branch=selected('upBranch'), pattern=selected('upPattern').split(' ')[0]||'2024';
-    if(!year || !branch || files.length>20) {
-      queue.textContent='Select year and branch first, then choose up to 20 PDFs.';
+    const year=selected('upYear'), branch=selected('upBranch'), pattern=selected('upPattern').split(' ')[0];
+    if(!year || !branch || !pattern || files.length>20) {
+      queue.textContent='Select year, branch and syllabus pattern first, then choose up to 20 PDFs.';
       return;
     }
     const subjects=Array.from(byId('upSubject').options).map(o=>o.value).filter(v=>v && v!=='__custom__');
@@ -60,6 +69,10 @@
       const status=document.createElement('span');
       row.append(subject,status);
       row.upload=async()=>{
+        if (selected('upYear')!==year || selected('upBranch')!==branch || selected('upPattern').split(' ')[0]!==pattern) {
+          status.textContent=' Selection changed. Choose the files again.';
+          return;
+        }
         if(!subject.value || subject.value==='__custom__') {status.textContent=' Choose an existing subject';return;}
         const form=new FormData();
         for(const [key,value] of Object.entries({year,branch,pattern,subject:subject.value,contentType:'regular',semester:selected('batchSem')||'any',pdf:file})) form.append(key,value);

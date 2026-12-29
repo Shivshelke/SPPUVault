@@ -21,9 +21,9 @@ test('omit contact details from aggregated missing-subject counts', () => {
 test('pattern pages filter by syllabus, escape names and keep empty pages out of search', async t=>{
   let docs=[];
   t.mock.method(File,'find',filter=>{
-    assert.equal(filter.pattern,'2025');
+    if (filter.pattern) assert.equal(filter.pattern,'2025');
     assert.equal(filter.contentType,'regular');
-    return {sort:()=>({lean:async()=>docs})};
+    return {sort(){return this;},lean:async()=>docs};
   });
   const req={params:{pattern:'2025'}};
   const res={set(){},type(){return this;},send(value){this.html=value;}};
@@ -34,4 +34,71 @@ test('pattern pages filter by syllabus, escape names and keep empty pages out of
   assert.match(res.html,/A &amp; B/);
   assert.match(res.html,/&lt;Test&gt;/);
   assert.doesNotMatch(res.html,/noindex|api\/view/);
+});
+
+test('exam years never replace syllabus patterns or include other courses',()=>{
+  const {examYear,catalogLinks}=require('../utils/catalog');
+  const p={year:'first',pattern:'2024',originalName:'FE-2024-Oct-2025-6581-Maths.pdf'};
+  assert.equal(examYear(p),'2025');
+  assert.equal(examYear({originalName:'2025 Pattern Notes.pdf'}),undefined);
+  const links=catalogLinks([p,p,{year:'bsc_cs',pattern:'2019'}]);
+  assert.match(links,/papers\/2024/);
+  assert.match(links,/exams\/2025/);
+  assert.doesNotMatch(links,/papers\/2025|papers\/2019/);
+  assert.match(catalogLinks([{year:'first',pattern:'2019'}]),/papers\/2019/);
+});
+
+test('empty syllabus page suggests matching exam sessions separately', async t=>{
+  t.mock.method(File,'find',filter=>({sort(){return this;},lean:async()=>filter.pattern?[]:[
+    {originalName:'SE-2024-Nov-2025-6582-DSA'}, {originalName:'SE-2024-Nov-2024-6351-DSA'}
+  ]}));
+  const res={set(){},type(){return this;},send(value){this.html=value;}};
+  await patterns({params:{pattern:'2025'}},res);
+  assert.match(res.html,/noindex/);
+  assert.match(res.html,/Browse 1 paper from 2025/);
+  await patterns({params:{session:'2025'}},res);
+  assert.match(res.html,/6582-DSA/);
+  assert.doesNotMatch(res.html,/6351-DSA/);
+});
+
+test('AI model check makes no generation request', async t=>{
+  const ai=require('../utils/studyAI');
+  const saved=process.env.GEMINI_API_KEY;
+  t.after(()=>{if(saved===undefined) delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=saved;});
+  process.env.GEMINI_API_KEY='mock';
+  t.mock.method(global,'fetch',async(url,opts)=>{
+    assert.equal(opts.body,undefined);
+    assert.ok(!url.includes(':generateContent'));
+    return Response.json({supportedGenerationMethods:['generateContent']});
+  });
+  const result=await ai.check({}, {set(){},json:data=>data});
+  assert.match(result.status,/accessible/);
+});
+
+test('admin pattern correction rejects exam dates and stale edits', async t=>{
+  const router=require('../routes/admin');
+  const handler=router.stack.find(layer=>layer.route?.path==='/files/:id/pattern').route.stack[0].handle;
+  const id='a'.repeat(24);
+  const req={params:{id},body:{previous:'2024',pattern:'Oct-2025'}};
+  const res={sendStatus:code=>code,json:data=>data};
+  assert.equal(await handler(req,res),400);
+  req.body.pattern='2019';
+  const update=t.mock.method(File,'findOneAndUpdate',async()=>null);
+  assert.equal(await handler(req,res),409);
+  const [filter,change]=update.mock.calls[0].arguments;
+  assert.equal(filter._id,id);
+  assert.equal(filter.contentType,'regular');
+  assert.equal(filter.$or[0].pattern,'2024');
+  assert.equal(change.$set.pattern,'2019');
+});
+
+test('Premium AI generation returns the provider text with the configured request',async t=>{
+  const ai=require('../utils/studyAI');
+  const body={contents:[{parts:[{text:'Explain a queue'}]}]};
+  t.mock.method(global,'fetch',async(url,options)=>{
+    assert.match(url,/:generateContent$/);
+    assert.deepEqual(JSON.parse(options.body),body);
+    return Response.json({candidates:[{content:{parts:[{text:'First in, first out.'}]}}]});
+  });
+  assert.equal(await ai.generate(body),'First in, first out.');
 });

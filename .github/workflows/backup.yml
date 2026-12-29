@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   archive:
-    if: vars.ENABLE_BACKUPS == 'true'
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_BACKUPS == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -28,8 +28,9 @@ jobs:
           AWS_DEFAULT_REGION: ${{ vars.BACKUP_REGION }}
         run: |
           set -euo pipefail
-          : "${URI:?}" "${BUCKET:?}" "${RECIPIENT:?}" "${AWS_DEFAULT_REGION:?}"
+          : "${AWS_ACCESS_KEY_ID:?}" "${AWS_SECRET_ACCESS_KEY:?}" "${URI:?}" "${BUCKET:?}" "${RECIPIENT:?}" "${AWS_DEFAULT_REGION:?}"
           umask 077
           file="$RUNNER_TEMP/portal-$(date -u +%Y%m%d-%H%M%S).archive.gz.age"
           mongodump --uri="$URI" --archive --gzip | age -r "$RECIPIENT" -o "$file"
-          aws s3 cp "$file" "s3://$BUCKET/sppuvault/" --only-show-errors
+          test -s "$file"
+          aws s3 cp "$file" "s3://$BUCKET/sppuvault/" --only-show-errors --checksum-algorithm SHA256

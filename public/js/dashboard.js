@@ -156,13 +156,14 @@ function onYearChange() {
   const branch = document.getElementById('upBranch');
   const subj = document.getElementById('upSubject');
   const patternGroup = document.getElementById('upPatternGroup');
+  document.getElementById('upPattern').value = year.startsWith('bsc') ? '2024 Pattern' : '';
 
   branch.innerHTML = '<option value="">— Select Branch —</option>';
   subj.innerHTML = '<option value="">— Select Subject —</option><option value="__custom__">+ Type custom subject…</option>';
   branch.disabled = true;
   subj.disabled = true;
 
-  if (year && year !== 'first') {
+  if (year && ['first','second','third','fourth'].includes(year)) {
     patternGroup.style.display = 'block';
   } else {
     patternGroup.style.display = 'none';
@@ -585,6 +586,7 @@ async function doUpload() {
   const patternVal = document.getElementById('upPattern').value;
 
   if (!year) { showUploadAlert('Please select a year.', 'error'); return; }
+  if (!patternVal && currentUploadMethod !== 'solution') { showUploadAlert('Choose the syllabus pattern printed on the paper.', 'error'); return; }
   if (!branch) { showUploadAlert('Please select a branch.', 'error'); return; }
   if (semesterEl && !semester) { showUploadAlert('Please select a semester.', 'error'); return; }
   if (!subject) { showUploadAlert('Please select a subject.', 'error'); return; }
@@ -629,11 +631,7 @@ async function doUpload() {
   fd.append('subject', subject === '__custom__' ? customSubject : subject);
   if (subject === '__custom__') fd.append('customSubject', customSubject);
   if (customFileName) fd.append('customFileName', customFileName);
-  if (year !== 'first') {
-    // pattern Val will be e.g. "2024 Pattern" or "2019 Pattern", let's extract the year part e.g. "2024" or "2019"
-    const patternYear = patternVal.split(' ')[0];
-    fd.append('pattern', patternYear);
-  }
+  fd.append('pattern', patternVal.split(' ')[0]);
 
   if (currentUploadMethod === 'file') {
     fd.append('pdf', file);
@@ -895,7 +893,13 @@ async function loadAdminFiles() {
               </td>
               <td><span class="badge badge-year" style="font-size:0.7rem">${escHtml(f.year)}</span> <span class="badge badge-branch" style="font-size:0.7rem">${escHtml(f.branch)}</span></td>
               <td><span class="badge" style="background:var(--card-bg); color:var(--text); border:1px solid var(--border); font-size:0.7rem">${escHtml(f.semester || '—')}</span></td>
-              <td>${escHtml(f.subject)}</td>
+              <td>${escHtml(f.subject)}
+                ${['first','second','third','fourth'].includes(f.year) ? `
+                <label>Pattern <select aria-label="Syllabus pattern for ${escHtml(f.originalName)}"
+                  data-id="${escHtml(f._id)}" data-current="${escHtml(f.pattern||'2024')}" onchange="updatePattern(this)">
+                  ${['2019','2024','2025'].map(code=>`<option ${(f.pattern||'2024')===code?'selected':''}>${code}</option>`).join('')}
+                </select></label>` : ''}
+              </td>
               <td>${solBadge}</td>
               <td>${formatSize(f.size)}</td>
               <td>${formatDate(f.uploadDate)}</td>
@@ -2789,3 +2793,23 @@ window.activateBscProgramAdmin = async function (slug) {
 };
 
 
+
+async function updatePattern(select) {
+  const previous = select.dataset.current;
+  const pattern = select.value;
+  if (!confirm('Verified the syllabus on the paper? Change '+previous+' to '+pattern+' for this file?')) {
+    select.value = previous;
+    return;
+  }
+  select.disabled = true;
+  try {
+    const response = await fetch('/admin/files/'+select.dataset.id+'/pattern', {
+      method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({previous,pattern})
+    });
+    if (!response.ok || !(await response.json()).success) throw Error();
+    select.dataset.current = pattern;
+  } catch {
+    select.value = previous;
+    alert('Could not update this paper. Refresh the list and check the current pattern.');
+  } finally { select.disabled = false; }
+}

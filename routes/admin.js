@@ -75,6 +75,21 @@ const upload = multer({
 });
 
 router.use(requireAdmin);
+const catalog = require('../utils/catalog');
+router.put('/files/:id/pattern', async (req,res)=>{
+  const {pattern,previous} = req.body || {};
+  if (!catalog.patterns.includes(pattern) || !catalog.patterns.includes(previous) ||
+      !/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(400);
+  try {
+    const filter={_id:req.params.id,contentType:'regular',year:{$in:catalog.years}};
+    if (previous==='2024') filter.$or=[{pattern:previous},{pattern:{$exists:false}}];
+    else filter.pattern=previous;
+    const updated=await File.findOneAndUpdate(filter,{$set:{pattern,patternUpdatedAt:new Date()}});
+    if (!updated) return res.sendStatus(409);
+    res.json({success:true,pattern});
+  } catch {res.sendStatus(503);}
+});
+router.get('/study-model', require('../utils/studyAI').check);
 router.get('/insights', require('../utils/insights').overview);
 
 // GET /admin or /admin/dashboard
@@ -98,6 +113,9 @@ router.post('/upload', (req, res) => {
     try {
       const { year, branch, subject, customSubject, contentType, semester, isLink, linkUrl, customFileName, pattern } = req.body;
 
+      if ((catalog.years.includes(year) || pattern) && !catalog.patterns.includes(pattern)) {
+        return res.status(400).json({error:'Choose a valid syllabus pattern.'});
+      }
       const finalSubject = customSubject && customSubject.trim() ? customSubject.trim() : subject;
 
       if (isLink === 'true') {

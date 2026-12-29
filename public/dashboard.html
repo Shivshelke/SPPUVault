@@ -87,7 +87,7 @@
     <details id="operations" style="padding:14px;overflow-wrap:anywhere">
       <summary style="cursor:pointer">Portal health, downloads and missing subjects</summary>
       <p id="portalReport" role="status" style="white-space:pre-line"></p>
-      <button class="btn-ghost" id="refreshReport" type="button">Refresh report</button>
+      <button class="btn-ghost" id="refreshReport" type="button">Refresh report</button> <button type="button" class="btn-ghost" id="testAI">Check Premium AI connection</button><p role="status" id="aiStatus"></p>
     </details>
 
     <!-- Top bar -->
@@ -164,8 +164,9 @@
           <div class="form-group" id="upPatternGroup" style="display:none">
             <label>Pattern <span class="req">*</span></label>
             <select id="upPattern" onchange="onPatternChange()">
+              <option value="">Choose syllabus, not exam year</option>
               <option value="2025 Pattern">2025 Pattern</option>
-              <option value="2024 Pattern" selected>2024 Pattern</option>
+              <option value="2024 Pattern">2024 Pattern</option>
               <option value="2019 Pattern">2019 Pattern</option>
             </select>
           </div>
@@ -344,6 +345,7 @@
           <div class="form-group" id="catPatternGroup" style="display:none">
             <label>Pattern</label>
             <select id="catPatternSelect">
+              <option value="2025 Pattern">2025 Pattern</option>
               <option value="2024 Pattern">2024 Pattern</option>
               <option value="2019 Pattern">2019 Pattern</option>
             </select>
@@ -1044,8 +1046,8 @@
     </div>
   </div>
 
-  <script src="/js/dashboard.js?v=2.1.0"></script>
-<script src="/js/operations.js"></script>
+  <script src="/js/dashboard.js?v=2.2.0"></script>
+<script src="/js/operations.js?v=2"></script>
 </body>
 
 </html>

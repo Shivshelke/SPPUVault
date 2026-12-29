@@ -690,12 +690,12 @@ router.post('/chat', async (req, res) => {
 
     // Greetings
     if (/^(hi|hey|hello|hii|helo|namaste|sup|yo)\b/.test(low)) {
-      return "Hey! 👋 I'm <b>SPPUVault Assistant</b>.<br>I have full access to our database of <b>569+ SPPU PYQs</b>, 2024 & 2019 patterns, pinned papers, and study guides. How can I help you ace your exams?";
+      return "Hey! 👋 I'm <b>SPPUVault Assistant</b>.<br>I can help you find papers and study guides. How can I help you ace your exams?";
     }
 
     // Download / PYQ
     if (/pyq|paper|download|question|previous year/.test(low)) {
-      return "To download PYQs for free:<br>1️⃣ Choose your <b>Year</b> on the homepage (1st, 2nd, 3rd, 4th Year)<br>2️⃣ Select your <b>Branch</b> (Computer, IT, AIML, Mechanical, etc.)<br>3️⃣ Pick your <b>Subject</b><br>4️⃣ Click <b>Download</b> ✅<br><br>Both <b>2024 Pattern</b> and <b>2019 Pattern</b> are supported!";
+      return "To download PYQs for free:<br>1️⃣ Choose your <b>Year</b> on the homepage (1st, 2nd, 3rd, 4th Year)<br>2️⃣ Select your <b>Branch</b> (Computer, IT, AIML, Mechanical, etc.)<br>3️⃣ Pick your <b>Subject</b><br>4️⃣ Click <b>Download</b> ✅<br><br>Check the syllabus pattern on each file.";
     }
 
     // Branches
@@ -716,7 +716,7 @@ router.post('/chat', async (req, res) => {
 
     // Pattern (2024 vs 2019)
     if (/2024 pattern|2019 pattern|pattern/.test(low)) {
-      return "We host both:<br>• <b>2024 Pattern (NEP):</b> The latest syllabus with Outcome-Based Questions.<br>• <b>2019 Pattern (Legacy):</b> Ideal for comprehensive previous session revision.<br>You can switch between them directly on the subject catalog!";
+      return "Syllabus patterns and exam dates are different. For example, 2025 exams may use the 2024 syllabus. Check the current catalog for available patterns.";
     }
 
     // Insem / Endsem
@@ -752,9 +752,9 @@ router.post('/chat', async (req, res) => {
 Tone: Professional, friendly, encouraging, concise (2-4 sentences or structured bullet points). Always format using HTML tags (<b>, <i>, <br>, <code>) because responses render in HTML.
 
 PLATFORM CAPABILITIES & LIVE DATA:
-- 569+ SPPU Engineering PYQs across First Year (FE), Second Year (SE), Third Year (TE), and Fourth Year (BE).
+- Engineering materials are grouped by year and branch.
 - Branches: Computer Engineering, IT, AIML, AIDS, E&TC, Mechanical, Civil, Electrical, Robotics.
-- Patterns: 2024 Pattern (NEP-based) & 2019 Pattern (Legacy). Both In-Sem (30M) and End-Sem (70M) papers available.
+- Mention only syllabus patterns confirmed in the matching records. Exam year differs from syllabus pattern.
 - Pinned Papers Feature: Admin pins high-demand papers at the top with a "📌 PINNED" badge for instant student access.
 - Marketplace & Premium: Solved PYQs, Handwritten Notes, and Micro-Fix questions starting at ₹49 with instant UPI unlock and saved in "My Purchases".
 - Articles Hub (/articles.html): In-depth guides on SPPU passing rules (mandatory 28/70 End-Sem rule + 40/100 combined passing), SGPA/CGPA calculation formulas, ATKT ordinances, and Engineering Maths scoring strategies.
