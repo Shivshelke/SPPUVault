@@ -7,8 +7,20 @@
 const { MongoClient, ObjectId } = require('mongodb');
 const { URL } = require('url');
 
-let client = null;
-let dbInstance = null;
+const { AsyncLocalStorage } = require('node:async_hooks');
+const requests = new AsyncLocalStorage();
+const pool = {};
+const state = () => requests.getStore() || pool;
+
+// Workers cannot reuse sockets or pending I/O across different requests.
+function withRequestDb(req, res, next) {
+  requests.run({}, () => {
+    const cleanup = () => resetDb();
+    res.once('finish', cleanup);
+    res.once('close', cleanup);
+    next();
+  });
+}
 let resolvedUri = null;
 
 async function resolveMongoUri(uri) {
@@ -23,7 +35,7 @@ async function resolveMongoUri(uri) {
     const searchParams = new URLSearchParams(parsed.search);
 
     const srvRes = await fetch(`https://cloudflare-dns.com/dns-query?name=_mongodb._tcp.${host}&type=SRV`, {
-      headers: { 'Accept': 'application/dns-json' }
+      signal: AbortSignal.timeout(2000), headers: { 'Accept': 'application/dns-json' }
     });
     const srvData = await srvRes.json();
     if (!srvData.Answer || srvData.Answer.length === 0) {
@@ -43,7 +55,7 @@ async function resolveMongoUri(uri) {
     let extraParams = 'ssl=true';
     try {
       const txtRes = await fetch(`https://cloudflare-dns.com/dns-query?name=${host}&type=TXT`, {
-        headers: { 'Accept': 'application/dns-json' }
+        signal: AbortSignal.timeout(2000), headers: { 'Accept': 'application/dns-json' }
       });
       const txtData = await txtRes.json();
       if (txtData.Answer) {
@@ -83,11 +95,11 @@ function withTimeout(promise, ms = DB_TIMEOUT_MS) {
 }
 
 function isClientAlive() {
-  if (!client || !dbInstance) return false;
+  if (!state().client || !state().dbInstance) return false;
   try {
-    if (!client.topology) return false;
-    if (typeof client.topology.isDestroyed === 'function' && client.topology.isDestroyed()) return false;
-    if (typeof client.topology.isConnected === 'function' && !client.topology.isConnected()) return false;
+    if (!state().client.topology) return false;
+    if (typeof state().client.topology.isDestroyed === 'function' && state().client.topology.isDestroyed()) return false;
+    if (typeof state().client.topology.isConnected === 'function' && !state().client.topology.isConnected()) return false;
     return true;
   } catch (_) {
     return false;
@@ -95,9 +107,9 @@ function isClientAlive() {
 }
 
 async function resetDb() {
-  const oldClient = client;
-  client = null;
-  dbInstance = null;
+  const oldClient = state().client;
+  state().client = null;
+  state().dbInstance = null;
   if (oldClient) {
     try {
       await oldClient.close(true);
@@ -134,7 +146,6 @@ async function withRetry(operation) {
   } catch (err) {
     if (isConnectionError(err)) {
       console.warn('[MongoDB] Stale connection or socket closed, reconnecting and retrying operation once... Reason:', err.message);
-      await resetDb();
       await getDb(true);
       return await operation();
     }
@@ -143,7 +154,7 @@ async function withRetry(operation) {
 }
 
 async function getClient(forceFresh = false) {
-  if (!forceFresh && client && isClientAlive()) return client;
+  if (!forceFresh && state().client && isClientAlive()) return state().client;
 
   await resetDb();
 
@@ -162,26 +173,35 @@ async function getClient(forceFresh = false) {
     socketTimeoutMS: 10000
   });
 
-  c.on('error', () => {
-    client = null;
-    dbInstance = null;
-  });
-  c.on('close', () => {
-    client = null;
-    dbInstance = null;
-  });
+  const owner = state();
+  const invalidate = () => {
+    if (owner.client === c) {
+      owner.client = null;
+      owner.dbInstance = null;
+    }
+  };
+  c.on('error', invalidate);
+  c.on('close', invalidate);
 
-  client = c;
-  return client;
+  state().client = c;
+  return state().client;
 }
 
 async function getDb(forceFresh = false) {
-  if (!forceFresh && dbInstance && isClientAlive()) return dbInstance;
+  const owner = state();
+  if (!owner.pending) {
+    owner.pending = openDb(forceFresh).finally(() => { owner.pending = null; });
+  }
+  return owner.pending;
+}
+
+async function openDb(forceFresh) {
+  if (!forceFresh && state().dbInstance && isClientAlive()) return state().dbInstance;
   const c = await getClient(forceFresh);
   try {
     await withTimeout(c.connect(), 4000);
-    dbInstance = c.db();
-    return dbInstance;
+    state().dbInstance = c.db();
+    return state().dbInstance;
   } catch (err) {
     await resetDb();
     throw err;
@@ -565,6 +585,7 @@ function createModel(collectionName, defaultData = {}) {
 }
 
 module.exports = {
+  withRequestDb,
   getClient,
   getDb,
   connectDB,

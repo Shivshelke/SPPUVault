@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const filePath = path.join(__dirname, 'public', 'js', 'dashboard.js');
+const filePath = path.join(__dirname, '..', 'public', 'js', 'dashboard.js');
 let content = fs.readFileSync(filePath, 'utf8');
 
 const regex = /window\.loadPremiumAdminFiles\s*=\s*async\s*function\s*\(\)\s*\{[\s\S]*?\}\s*catch\s*\([^)]+\)\s*\{[\s\S]*?\}\n\}/;

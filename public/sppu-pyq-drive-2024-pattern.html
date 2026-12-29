@@ -1640,7 +1640,7 @@
       const q = document.getElementById('driveSearchInput').value.toLowerCase().trim();
       const rows = document.querySelectorAll('.paper-row');
       rows.forEach(r => {
-        const text = r.getAttribute('data-search') || '';
+        const text = r.dataset.search ||= [r.cells[0].textContent, r.cells[1].textContent, r.closest('.drive-category-card')?.querySelector('h2')?.textContent].join(' ').toLowerCase();
         if (!q || text.includes(q)) {
           r.style.display = '';
         } else {

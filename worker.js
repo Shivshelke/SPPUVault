@@ -6,7 +6,10 @@ import { createServer } from 'node:http';
 import { httpServerHandler } from 'cloudflare:node';
 import app from './server.js';
 
-const server = createServer(app);
+import db from './utils/db.js';
+import fallback from './utils/publicFallback.js';
+
+const server = createServer((req, res) => db.withRequestDb(req, res, () => app(req, res)));
 server.listen(8080);
 
 const nodeHandler = httpServerHandler(server);
@@ -47,16 +50,26 @@ export default {
     }
 
     const cacheKey = new Request(url.toString(), { method: 'GET' });
-    const cached = await caches.default.match(cacheKey);
+    const cached = await caches.default.match(cacheKey).catch(() => null);
     if (cached) {
       return cached;
     }
 
-    const response = await nodeHandler.fetch(request, env, ctx);
+    let response;
+    try {
+      response = await nodeHandler.fetch(request, env, ctx);
+    } catch (error) {
+      const backup = fallback.lookup(url.pathname);
+      if (!backup) throw error;
+      console.error('Public route failed', url.pathname, error.name);
+      return new Response(backup.body, { headers: {
+        'Content-Type': backup.type, 'Cache-Control': 'no-store'
+      } });
+    }
     if (response && response.status === 200) {
       const cc = response.headers.get('cache-control') || '';
       if (cc.includes('public')) {
-        ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+        ctx.waitUntil(caches.default.put(cacheKey, response.clone()).catch(err => console.warn('Cache write failed', err.name)));
       }
     }
     return response;

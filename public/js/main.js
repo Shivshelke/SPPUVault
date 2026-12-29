@@ -334,9 +334,10 @@ async function loadConfigSafe() {
   if (CONFIG && CONFIG.second && CONFIG.first) return CONFIG;
   if (configLoadPromise) return configLoadPromise;
   configLoadPromise = (async () => {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const res = await fetch('/api/config');
+        if (res.status >= 400 && res.status < 500) break;
         if (res.ok) {
           const data = await res.json();
           if (data && (data.first || data.second)) {
@@ -347,7 +348,7 @@ async function loadConfigSafe() {
       } catch (e) {
         console.warn('Config fetch retry', attempt + 1, e);
       }
-      await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+      if (!attempt) await new Promise(r => setTimeout(r, 400));
     }
     return CONFIG;
   })().finally(() => {

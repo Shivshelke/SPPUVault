@@ -1,9 +1,11 @@
 {
-  "name": "synapse-sppu-pyq",
+  "name": "sppuvault",
   "version": "1.0.0",
-  "description": "SYNAPSE SPPU PYQ - Previous Year Question Papers Portal",
+  "description": "SPPUVault - Previous Year Question Papers Portal",
   "main": "server.js",
   "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js",
     "start": "node server.js",
     "dev": "nodemon server.js"
   },
