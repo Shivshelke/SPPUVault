@@ -75,6 +75,7 @@ const upload = multer({
 });
 
 router.use(requireAdmin);
+router.get('/insights', require('../utils/insights').overview);
 
 // GET /admin or /admin/dashboard
 router.get('/', (req, res) => {

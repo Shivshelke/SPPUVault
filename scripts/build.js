@@ -26,3 +26,11 @@ const CACHE_NAME = 'sppuvault-cache-${version}';
 const ASSETS = ${JSON.stringify(assets, null, 2)};
 
 ` + sw.slice(sw.indexOf('// Install Event')));
+
+// Lazy-loaded study tools. Include upstream licenses in the static deployment.
+fs.mkdirSync('public/vendor',{recursive:true});
+for (const file of ['pdfjs-dist/build/pdf.min.mjs','pdfjs-dist/build/pdf.worker.min.mjs',
+  'fflate/umd/index.js','pdfjs-dist/LICENSE','fflate/LICENSE']) {
+  const name = file.endsWith('LICENSE') ? file.replace('/','-')+'.txt' : file.split('/').pop();
+  fs.copyFileSync('node_modules/'+file,'public/vendor/'+name);
+}

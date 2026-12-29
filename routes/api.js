@@ -133,6 +133,7 @@ router.get('/download/:id', async (req, res) => {
       }
     }
 
+    await require('../utils/insights').record('download', String(file._id));
     // 2. Google Drive direct redirect
     if (file.url.includes('drive.google.com') || (file.publicId && file.publicId.startsWith('google-drive'))) {
       return res.redirect(302, file.url);
@@ -293,6 +294,7 @@ router.get('/config', async (req, res) => {
 });
 
 // GET /api/files
+router.use('/study', require('./study'));
 router.get('/files', async (req, res) => {
   try {
     const { year, branch, subject, semester, search, pattern } = req.query;
@@ -303,7 +305,8 @@ router.get('/files', async (req, res) => {
     if (semester) query.semester = semester;
 
     if (search) {
-      const r = new RegExp(search, 'i');
+      if (typeof search !== 'string' || search.length > 100) return res.sendStatus(400);
+      const r = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       query.$and = [
         { $or: [{ originalName: r }, { subject: r }, { branch: r }] }
       ];
@@ -325,6 +328,11 @@ router.get('/files', async (req, res) => {
     }
 
     const files = await File.find(query).sort({ isPinned: -1, uploadDate: -1 });
+    if (!files.length && search) {
+      const metrics = require('../utils/insights');
+      const label = metrics.cleanQuery(search);
+      if (label) await metrics.record('miss', label);
+    }
     res.json(files);
   } catch (error) {
     console.error("[Files API Error]:", error);

@@ -697,7 +697,7 @@
       <select class="filter-select" id="filterContent">
         <option value="all">Content: All</option>
         <option value="pyq">PYQ</option>
-        <option value="notes">Notes</option>
+        <option value="notes">Notes</option><option value="revision">Semester revision packs</option><option value="subject-pack">Subject notes bundles</option>
         <option value="imp">IMP Questions</option>
         <option value="solved">Solved Papers</option>
         <option value="micro">Micro Project</option>
@@ -867,6 +867,8 @@
         else if (p.contentType === 'imp') { tagClass = 'tag-notes'; tagText = 'IMP'; }
         else if (p.contentType === 'solved') { tagClass = 'tag-pyq'; tagText = 'SOLVED'; }
         else if (p.contentType === 'micro') { tagClass = 'tag-notes'; tagText = 'MICRO'; }
+        else if (p.contentType === "revision") { tagClass = "tag-notes"; tagText = "REVISION"; }
+        else if (p.contentType === "subject-pack") { tagClass = "tag-notes"; tagText = "BUNDLE"; }
 
         // Use Unsplash placeholders if thumbnail doesn't exist
         const thumb = p.thumbnailUrl || 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&q=80';

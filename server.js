@@ -598,6 +598,7 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
 });
 
 // ── Complete SPPU PYQ Drive 2024 Pattern Route ────────────────────────────────
+app.get('/papers/:pattern(2019|2024|2025)', ensureDbConnected, require('./routes/patterns'));
 app.get('/sppu-pyq-drive-2024-pattern', ensureDbConnected, async (req, res) => {
   try {
     const base = getSiteBaseUrl(req);
@@ -770,11 +771,15 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
 
     const urlsMap = new Map(); // url -> { lastmod, priority }
     const addUrl = (u, priority = '0.7', lastmod = null) => {
-      if (!urlsMap.has(u)) urlsMap.set(u, { priority, lastmod });
+      const previous = urlsMap.get(u);
+      if (!previous || (lastmod && lastmod > (previous.lastmod || ''))) {
+        urlsMap.set(u, { priority: previous?.priority || priority, lastmod });
+      }
     };
 
     addUrl(`${base}/`, '1.0');
     addUrl(`${base}/articles`, '0.8');
+    for (const slug of ['study','revision-hi','revision-mr']) addUrl(`${base}/${slug}`, '0.7');
     addUrl(`${base}/about`, '0.6');
     addUrl(`${base}/contact`, '0.6');
     addUrl(`${base}/sgpa-calculator`, '0.8');
@@ -825,9 +830,11 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     }
 
     // Populate Engineering Subject URLs only where actual files exist in DB (with real lastmod from uploadDate)
-    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate').lean();
+    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate pattern').lean();
     files.forEach(f => {
       const lm = f.uploadDate ? new Date(f.uploadDate).toISOString().split('T')[0] : null;
+      const pattern = f.pattern || '2024';
+      if (['2019','2024','2025'].includes(pattern)) addUrl(`${base}/papers/${pattern}`, '0.8', lm);
       if (f.year) {
         if (f.year === 'first') {
           if (f.subject) {

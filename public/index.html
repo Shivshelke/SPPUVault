@@ -139,7 +139,7 @@
             "name": "Are these question papers updated for the 2024 Pattern?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, all question papers on SPPUVault strictly follow the latest SPPU 2024 Pattern (NEP) curriculum across all engineering years."
+              "text": "Choose the 2024 pattern to find matching papers. Other patterns are listed separately when available."
             }
           },
           {
@@ -156,7 +156,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="/css/style.css?v=22.2" />
+  <link rel="stylesheet" href="/css/style.css?v=23.0" />
   <link rel="preload" href="/fonts/Lexend-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/fonts/Fredoka-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -195,13 +195,13 @@
   <header class="hero">
     <div class="hero-bg-grid"></div>
     <div class="hero-content">
-      <div class="hero-badge">SPPU Question Paper Archive · 100% 2024 Pattern (NEP)</div>
+      <div class="hero-badge">SPPU Question Paper Archive · Browse by syllabus pattern</div>
       <h1>SPPU PYQ 2024 Pattern — <span class="accent">Previous Year Question Papers</span></h1>
       <p class="hero-sub">Direct access to verified SPPU question papers for <span id="heroSubCourseWord" style="font-weight:600; color:var(--text); transition: opacity 0.25s ease;">Engineering &amp; B.Sc</span> students — filtered by year, branch, subject, and exam.</p>
 
       <div class="pattern-notice">
         <span class="pattern-notice-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></span>
-        <span>All question papers strictly adhere to the latest <strong>SPPU 2024 Pattern (NEP)</strong> syllabus.</span>
+        <span>Check the <strong>syllabus pattern</strong> on your paper before studying.</span>
       </div>
 
       <div class="search-wrap" style="position:relative;">
@@ -217,6 +217,7 @@
         <div id="searchSuggestions" class="suggestions-dropdown" style="display:none;"></div>
       </div>
       
+      <div class="study-links"><a href="/study">★ Saved &amp; recent papers</a><a href="/study#practice">Practice &amp; analysis →</a></div>
       <div class="quick-tags-wrap">
         <span class="quick-tags-label">Popular:</span>
         <button type="button" class="quick-tag-chip" onclick="document.getElementById('globalSearch').value='Computer'; doGlobalSearch();">Computer</button>
@@ -247,6 +248,7 @@
       </div>
 
     </div>
+    <div class="study-links" aria-label="Browse by pattern"><a href="/papers/2019">2019 pattern</a><a href="/papers/2024">2024 pattern</a><a href="/papers/2025">2025 pattern</a></div>
     <div class="hero-stats" id="heroStats">
       <div class="stat"><span class="stat-num" id="statTotal"><span class="skeleton" style="display:inline-block; width:50px; height:24px; border-radius:6px; vertical-align:middle;"></span></span><span
           class="stat-label">Papers</span></div>
@@ -680,8 +682,8 @@
           <div class="why-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
           </div>
-          <div class="why-title">100% 2024 Pattern Aligned</div>
-          <div class="why-desc">Exclusively curated for the latest SPPU 2024 Pattern (NEP) syllabus so you study what actually appears in your exams.</div>
+          <div class="why-title">Browse by pattern</div>
+          <div class="why-desc">Compare the subject code and syllabus pattern before starting a past paper.</div>
         </div>
 
         <div class="why-card">
@@ -846,7 +848,7 @@
           </details>
           <details class="faq-item">
             <summary>Are these question papers updated for the 2024 Pattern?</summary>
-            <p>Yes, all question papers on SPPUVault strictly follow the latest SPPU 2024 Pattern (NEP) syllabus for First Year (FE), Second Year (SE), Third Year (TE), and Final Year (BE).</p>
+            <p>Choose the 2024 pattern to find matching papers. Other patterns are listed separately when available.</p>
           </details>
           <details class="faq-item">
             <summary>Does SPPUVault provide In-Sem and End-Sem question papers?</summary>
@@ -1365,9 +1367,9 @@
     </div>
   </div>
 
-  <script src="/js/main.js?v=23.2" defer></script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6906861946957043"
-    crossorigin="anonymous"></script>
+  <script defer src="/js/library.js"></script>
+  <script src="/js/main.js?v=24.0" defer></script>
+  <script defer src="/js/ads.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function(regs) {

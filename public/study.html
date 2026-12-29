@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPPU study planner, PYQ analysis and practice | SPPUVault</title>
+<meta name="description" content="Save SPPU papers, plan revision, review repeated questions by unit and practise with a timed self-test.">
+<link rel="canonical" href="https://sppupyq.live/study">
+<link rel="stylesheet" href="/css/study.css">
+<script type="module" src="/js/study.js"></script></head>
+<body><main>
+<nav><a href="/">← SPPUVault</a><a href="#practice">Practice</a><a href="/revision-hi" lang="hi">हिन्दी</a><a href="/revision-mr" lang="mr">मराठी</a></nav>
+<header><small>MY STUDY SPACE</small><h1>Plan your revision</h1><div class="line"><label>Next exam <input type="date" id="exam"></label><strong id="countdown" role="status"></strong></div></header>
+<section><h2>Saved papers</h2><p>Use ☆ Save paper in search. This library stays on this device.</p>
+<div id="saved"></div><button id="selectAll">Select all unlocked</button> <button id="zip">Download selected PDFs as ZIP</button><output id="zipResult"></output>
+<details><summary>Recently viewed</summary><div id="recent"></div><button id="forget">Clear history</button></details></section>
+<section><h2>New engineering papers</h2><p id="notice"></p><p id="news" role="status">Checking uploads…</p><div id="latest"></div>
+<button id="notify">Notify me while this page is open</button></section>
+<section id="practice"><small>QUESTION BANK</small><h2>Explore past questions</h2>
+<p>Import up to 5 text PDFs or enter one question per line. Add unit labels such as “Unit 2: Explain a queue [5 marks]”. Review the extracted lines before counting. Scans need manual entry.</p>
+<input id="pdfs" aria-label="Import PDFs" type="file" accept="application/pdf" multiple>
+<output id="readStatus"></output>
+<textarea id="questions" aria-label="Questions" rows="8" placeholder="Unit 1: Define a stack.&#10;Unit 2: Explain a queue."></textarea>
+<div class="line"><button id="sample">Try sample questions</button><button id="count">Count repeats by unit</button></div>
+<output id="counts"></output>
+<details><summary>Premium AI review</summary><p>These actions send the text above to Gemini. Remove personal information first. Check AI answers against your syllabus.</p>
+<button id="analyse">Group similar questions</button> <button id="explain">Explain first question</button><output id="answer"></output></details>
+<h2>Timed mock test</h2><p>Practise up to five questions from your list. Rate each answer after writing it on paper.</p>
+<button id="start">Start 10-minute test</button><strong id="clock"></strong><div id="quiz"></div></section>
+<section><h2>Estimate marks</h2><p>Estimate based on your practice score. This is not an exam prediction.</p>
+<div class="line"><label>Scored <input id="earned" type="number" min="0" step="any"></label>
+<label>Out of <input id="possible" type="number" min="1" step="any"></label>
+<label>Exam total <input id="total" type="number" min="1" value="70"></label></div>
+<output id="estimate"></output><a href="/sgpa-calculator">Calculate SGPA →</a></section>
+</main></body></html>

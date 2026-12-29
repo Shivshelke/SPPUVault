@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4fa;color:#182042;font:16px/1.6 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:20px 14px 80px}
+header,section{background:white;padding:clamp(16px,4vw,32px);border:1px solid #dae0ef;border-radius:20px;margin:18px 0}
+header{background:#25235b;color:white}
+small{letter-spacing:.13em;font-weight:700}
+h1,h2{margin:4px 0 14px;line-height:1.25}
+h1{font-size:clamp(28px,5vw,44px)}
+nav,.line,.paper{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+nav a:first-child,.paper a{margin-right:auto}
+a,summary{font-weight:650;color:#4135a5;text-underline-offset:3px}
+a,button,input,textarea{overflow-wrap:anywhere;max-width:100%}
+button,input,textarea{font:inherit;border-radius:10px;border:1px solid #bbc3dd;padding:9px 12px}
+button,summary{cursor:pointer}
+button{background:#493bc0;color:white;border:0;min-height:44px;margin:4px 0}
+button:hover{background:#31258c}
+button:disabled{opacity:.65}
+input[type=number]{width:90px}
+input[type=checkbox]{width:20px;height:20px;accent-color:#493bc0}
+textarea{width:100%;margin:12px 0}
+details,.paper{padding:14px 0;border-top:1px solid #e1e4ed;margin-top:10px}
+.paper a{flex:1;min-width:120px}
+output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-weight:550}
+#clock{margin-left:10px}

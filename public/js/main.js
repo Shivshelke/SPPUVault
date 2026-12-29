@@ -252,6 +252,7 @@ async function init() {
   fetch('/student/status')
     .then(r => r.json())
     .then(authData => {
+      window.loadPortalAds?.(authData);
       currentUsername = authData.username || null;
       const nav = document.getElementById('studentAuthNav');
       if (authData.loggedIn) {
@@ -366,6 +367,11 @@ async function handleUrlRouting() {
   try {
     const path = window.location.pathname.substring(1);
     if (!path) {
+      const query = new URLSearchParams(location.search).get('q');
+      if (query) {
+        document.getElementById('globalSearch').value = query.slice(0,100);
+        doGlobalSearch();
+      }
       isRouting = false;
       return;
     }
@@ -646,33 +652,16 @@ async function selectBranch(branch, yearData) {
     const allSubjects = [...new Set([...configSubjects, ...subjectsWithFiles])];
     buildSubjectTags(allSubjects.length ? allSubjects : subjectsWithFiles, false);
   } else {
-    // Strictly 2024 Pattern subjects only
-    const subjects2024 = [];
-    if (configSubjects) {
-      if (Array.isArray(configSubjects)) {
-        configSubjects.forEach(s => {
-          if (!s.toLowerCase().includes('2019')) {
-            subjects2024.push(s);
-          }
-        });
-      } else if (typeof configSubjects === 'object') {
-        if (configSubjects["2024 Pattern"]) {
-          subjects2024.push(...configSubjects["2024 Pattern"]);
-        } else if (Array.isArray(configSubjects)) {
-          subjects2024.push(...configSubjects);
-        }
-      }
+    const patterns = {};
+    for (const code of ['2024','2019','2025']) {
+      const label = code+' Pattern';
+      const configured = Array.isArray(configSubjects)
+        ? configSubjects.filter(name => (name.match(/2019|2025/)?.[0] || '2024') === code)
+        : configSubjects?.[label] || [];
+      const names = files.filter(f=>String(f.pattern || '2024')===code).map(f=>f.subject);
+      patterns[label] = [...new Set([...configured,...names].filter(Boolean))];
     }
-
-    // Add subjects with files for 2024
-    files.forEach(f => {
-      if (f.pattern !== '2019' && !subjects2024.includes(f.subject)) {
-        subjects2024.push(f.subject);
-      }
-    });
-
-    const finalSubjects = subjects2024.length ? subjects2024 : subjectsWithFiles.filter(s => !s.toLowerCase().includes('2019'));
-    buildSubjectTags(finalSubjects, false);
+    buildSubjectTags(patterns,true);
   }
 }
 
@@ -735,7 +724,7 @@ function buildSubjectTags(subjects, isGrouped = false) {
         const tag = document.createElement('div');
         tag.className = 'tag';
         tag.textContent = subject;
-        tag.onclick = () => selectSubject(subject, patternName.split(' ')[0]);
+        tag.onclick = () => selectSubject(subject, patternName.split(' ')[0], true);
         tagsContainer.appendChild(tag);
       });
 
@@ -752,7 +741,7 @@ function buildSubjectTags(subjects, isGrouped = false) {
     };
 
     availablePatterns.forEach(([patternName, list]) => {
-      const tabBtn = document.createElement('div');
+      const tabBtn = document.createElement('button');
       tabBtn.textContent = (patternName === '2019 Pattern') ? '2019 Pattern (legacy)' : patternName;
       tabBtn.className = 'tag pattern-tab';
       tabBtn.style.cursor = 'pointer';
@@ -769,7 +758,7 @@ function buildSubjectTags(subjects, isGrouped = false) {
 }
 
 // ── Subject selection ─────────────────────────────────────────────────────────
-async function selectSubject(subject, pattern = '2024') {
+async function selectSubject(subject, pattern = '2024', strict = false) {
   const seoPath = currentYear === 'first'
     ? getSeoUrl(currentYear, 'FE', subject)
     : getSeoUrl(currentYear, currentBranch, subject);
@@ -777,8 +766,8 @@ async function selectSubject(subject, pattern = '2024') {
     history.pushState(null, '', seoPath);
   }
   updateSpaHead({
-    title: `${subject} — SPPU PYQ 2024 Pattern | SPPUVault`,
-    description: `Download ${subject} SPPU PYQ 2024 Pattern PDFs free without login. Insem & Endsem question papers for ${currentBranch || 'First Year'}.`,
+    title: `${subject} — SPPU PYQ ${pattern} Pattern | SPPUVault`,
+    description: `Download ${subject} SPPU PYQ ${pattern} Pattern PDFs free without login. Insem & Endsem question papers for ${currentBranch || 'First Year'}.`,
     canonicalPath: seoPath,
     h1Html: `SPPU ${escHtml(subject)} <span class="accent">PYQs</span>`
   });
@@ -821,7 +810,7 @@ async function selectSubject(subject, pattern = '2024') {
     let files = await res.json();
 
     // Fallback: if no files found and we filtered by pattern, try without pattern filter
-    if ((!files || files.length === 0) && pattern) {
+    if ((!files || files.length === 0) && pattern && !strict) {
       const fallbackParams = new URLSearchParams({ year: currentYear, subject });
       if (currentBranch && currentBranch !== 'FE') fallbackParams.append('branch', currentBranch);
       const fallbackRes = await fetch(`/api/files?${fallbackParams}`);
@@ -908,6 +897,7 @@ function renderFileGrid(files, gridId) {
     return;
   }
 
+  window.paperLibrary?.index(files);
   grid.innerHTML = files.map((f, i) => {
     const isGdLink = f.publicId && f.publicId.startsWith('google-drive');
     let downloadBtn;
@@ -973,6 +963,7 @@ function renderFileGrid(files, gridId) {
 
         <div class="file-card-actions">
           ${previewBtn}
+          ${window.paperLibrary ? `<button data-save="${f._id}" class="btn-ghost file-card-btn">${paperLibrary.saved(String(f._id))?'★ Saved':'☆ Save paper'}</button>` : ''}
           ${downloadBtn}
         </div>
         ${solutionBtn}
@@ -1117,7 +1108,9 @@ window.selectSuggestion = function (val) {
   doGlobalSearch();
 };
 
+let searchVersion = 0;
 async function doGlobalSearch() {
+  const version = ++searchVersion;
   hideSuggestions();
   const q = document.getElementById('globalSearch').value.trim();
   if (!q) return;
@@ -1146,13 +1139,30 @@ async function doGlobalSearch() {
     if (!window.__bscCsLive && Array.isArray(files)) {
       files = files.filter(f => f.year !== 'bsc_cs');
     }
+    if (version !== searchVersion) return;
+    if (!res.ok || !Array.isArray(files)) throw Error();
     renderFileGrid(files, 'searchGrid');
+    if (!files.length) {
+      const {suggest} = await import('/js/search-helper.js');
+      const replacement = suggest(q, await loadConfigSafe());
+      if (!replacement || version !== searchVersion) return;
+      const button = document.createElement('button');
+      button.className = 'btn-primary';
+      button.textContent = 'Search for ' + replacement + '?';
+      button.onclick = () => {
+        document.getElementById('globalSearch').value = replacement;
+        doGlobalSearch();
+      };
+      grid.firstElementChild.prepend(button);
+    }
   } catch (e) {
+    if (version !== searchVersion) return;
     grid.innerHTML = '<div class="empty-state">Search failed. Try again.</div>';
   }
 }
 
 function clearSearch() {
+  searchVersion++;
   document.getElementById('searchResults').style.display = 'none';
   document.getElementById('years').style.display = 'block';
   document.getElementById('globalSearch').value = '';
@@ -1900,6 +1910,7 @@ let currentPreviewFile = null;
 let currentShareFile = null;
 
 function openPdfPreview(id, name, subject, pattern) {
+  window.paperLibrary?.recent(id);
   currentPreviewFile = { id, name, subject, pattern };
   const modal = document.getElementById('pdfPreviewModal');
   if (!modal) return;

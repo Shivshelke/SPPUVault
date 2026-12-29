@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6906861946957043" crossorigin="anonymous"></script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -84,6 +84,11 @@
 
   <!-- ── MAIN ── -->
   <main class="main">
+    <details id="operations" style="padding:14px;overflow-wrap:anywhere">
+      <summary style="cursor:pointer">Portal health, downloads and missing subjects</summary>
+      <p id="portalReport" role="status" style="white-space:pre-line"></p>
+      <button class="btn-ghost" id="refreshReport" type="button">Refresh report</button>
+    </details>
 
     <!-- Top bar -->
     <header class="topbar">
@@ -159,7 +164,8 @@
           <div class="form-group" id="upPatternGroup" style="display:none">
             <label>Pattern <span class="req">*</span></label>
             <select id="upPattern" onchange="onPatternChange()">
-              <option value="2024 Pattern">2024 Pattern</option>
+              <option value="2025 Pattern">2025 Pattern</option>
+              <option value="2024 Pattern" selected>2024 Pattern</option>
               <option value="2019 Pattern">2019 Pattern</option>
             </select>
           </div>
@@ -172,6 +178,14 @@
             </select>
           </div>
 
+          <details style="padding:12px 0">
+            <summary>Batch upload regular PDFs</summary>
+            <p>Choose year, branch and pattern above first. Review suggested subjects before uploading. Re-select files if you change the branch or pattern.</p>
+            <label>Semester <select id="batchSem"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+            <input type="file" multiple accept="application/pdf" aria-label="Batch PDFs" id="batchFiles">
+            <div id="batchList" aria-live="polite"></div>
+            <button class="btn-ghost" type="button" id="batchSend">Upload reviewed PDFs</button>
+          </details>
           <div class="form-group" id="customSubjectGroup" style="display:none">
             <label>Custom Subject Name</label>
             <input type="text" id="upCustomSubject" placeholder="Enter subject name…" />
@@ -401,7 +415,7 @@
                 <option value="pyq">PYQs</option>
                 <option value="notes">Handwritten Notes</option>
                 <option value="imp">IMP Questions</option>
-                <option value="solved">Solved Papers</option>
+                <option value="solved">Solved Papers</option><option value="revision">Semester revision pack</option><option value="subject-pack">Subject notes bundle</option>
                 <option value="micro">Micro Project</option>
               </select>
             </div>
@@ -1031,6 +1045,7 @@
   </div>
 
   <script src="/js/dashboard.js?v=2.1.0"></script>
+<script src="/js/operations.js"></script>
 </body>
 
 </html>

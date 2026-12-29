@@ -3316,3 +3316,8 @@ body:has(.chat-widget.open) #scrollTopBtn {
   cursor: not-allowed;
   transform: none;
 }
+.study-links {display:flex;gap:8px 20px;justify-content:center;flex-wrap:wrap;margin:12px auto}
+.study-links a {color:var(--text);font-weight:600;font-size:.9rem;padding:10px 4px;text-decoration:underline;text-underline-offset:4px}
+.file-card-actions [data-save] {grid-column:1/-1;grid-row:2}
+.file-card {content-visibility:auto;contain-intrinsic-size:auto 245px}
+@media(max-width:600px){.file-card-actions .file-card-btn,.quick-tag-chip{min-height:44px!important}.file-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}

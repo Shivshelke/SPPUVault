@@ -40,7 +40,7 @@ module.exports = function renderDrive(files, getSeoUrl) {
     const rowsHtml = list.map(f => {
       const subject = f.subject || 'Subject';
       const fileName = f.originalName || `${subject}.pdf`;
-      const patternLabel = f.pattern === '2019' ? '2019 Pattern' : '2024 Pattern';
+      const patternLabel = ['2019','2024','2025'].includes(String(f.pattern)) ? f.pattern+' Pattern' : '2024 Pattern';
       const sizeLabel = formatBytes(f.size);
       const subjUrl = getSeoUrl(f.year || 'first', f.year === 'first' ? 'FE' : (f.branch || 'Computer Engineering'), subject);
       const isGated = f.downloadGate && f.downloadGate.enabled && f.downloadGate.type !== 'none';

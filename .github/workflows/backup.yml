@@ -1,0 +1,35 @@
+name: Private MongoDB backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 2 * * *'
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: vars.ENABLE_BACKUPS == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Install MongoDB database tools
+        run: |
+          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | gpg --dearmor | sudo tee /usr/share/keyrings/mongo.gpg >/dev/null
+          echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/mongo.gpg] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse' | sudo tee /etc/apt/sources.list.d/mongodb.list
+          sudo apt-get update -qq
+          sudo apt-get install -y mongodb-database-tools age
+      - name: Encrypt before uploading to private storage
+        shell: bash
+        env:
+          URI: ${{ secrets.BACKUP_MONGODB_URI }}
+          RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+          BUCKET: ${{ vars.BACKUP_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.BACKUP_REGION }}
+        run: |
+          set -euo pipefail
+          : "${URI:?}" "${BUCKET:?}" "${RECIPIENT:?}" "${AWS_DEFAULT_REGION:?}"
+          umask 077
+          file="$RUNNER_TEMP/portal-$(date -u +%Y%m%d-%H%M%S).archive.gz.age"
+          mongodump --uri="$URI" --archive --gzip | age -r "$RECIPIENT" -o "$file"
+          aws s3 cp "$file" "s3://$BUCKET/sppuvault/" --only-show-errors
