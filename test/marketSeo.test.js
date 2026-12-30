@@ -11,9 +11,9 @@ test('product allowlist does not serialize storage metadata', () => {
   assert.notEqual(safe.seoTitle,publicProduct({...p,branch:'CE'}).seoTitle);
 });
 test('related papers require unambiguous pattern, session and exact subject', () => {
-  assert.equal(related(Array(5).fill(p),[file],file).length,4);
+  assert.equal(related(Array.from({length:5},(_,i)=>({...p,_id:String(i)})),[file],file).length,4);
   for (const patch of [{subject:'Calculus II'},{branch:'CE'},{year:'first'},{isPublished:false},
-    {contentType:'notes'},{pattern:'2019'},{title:'Calculus (May 2025)'}])
+    {contentType:'unknown'},{pattern:'2019'},{title:'Calculus (May 2025)'}])
     assert.deepEqual(related([{...p,...patch}],[file],file),[]);
   assert.deepEqual(related([p],[file,{...file,pattern:'2019'}],file),[]);
 });
@@ -34,4 +34,22 @@ test('preview accepts chunked images but rejects oversized and PDF bodies',async
   await assert.rejects(preview(product,res),/Invalid preview/);
   body = Buffer.alloc(4*1024*1024+1);
   await assert.rejects(preview(product,res),/Preview too large/);
+});
+test('FE maths titles distinguish I from II and support missing Micro subjects',()=>{
+  const f = {...file,year:'first',branch:'FE',subject:'Engineering Mathematics – II'};
+  const maths = {...p,year:'first',branch:'FE',subject:'Engineering Mathematics',title:'Engineering Mathematics-II – Solved Paper (Nov 2025)'};
+  const micro = {...maths,_id:'m',subject:null,contentType:'micro',title:'Engineering Mathematics-II — Most Probable Questions Micro (FE, Sem II)'};
+  const wrong = {...maths,_id:'w',title:'Engineering Mathematics-I – Solved Paper (Nov 2025)'};
+  assert.deepEqual(related([wrong,maths,micro,micro],[f],f).map(x=>x._id),['abc','m']);
+});
+test('all years allow subject uploads with matching pattern and avoid ambiguous editions',()=>{
+  for(const year of ['first','second','third','fourth']){
+    const f = {...file,year};
+    const files = [f,{...f,pattern:'2019'}];
+    const notes = {...p,year,contentType:'notes',title:'Unit 1'};
+    assert.deepEqual(related([notes],files,f),[]);
+    assert.equal(related([{...notes,pattern:'2024'}],files,f).length,1);
+    assert.deepEqual(related([{...notes,description:'2019 Pattern'}],files,f),[]);
+    assert.deepEqual(related([{...notes,isPublished:false}],[f],f),[]);
+  }
 });

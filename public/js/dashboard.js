@@ -1608,6 +1608,10 @@ window.doPremiumUpload = async function () {
   fd.append('contentType', type);
   fd.append('year', year);
   fd.append('branch', branch);
+  const selection = document.getElementById('prmSubjectDropdown')?.value;
+  const subject = selection === '__custom__' ? document.getElementById('prmCustomSubject').value.trim() : selection;
+  if (subject) fd.append('subject', subject);
+  if (year !== 'first' && year !== 'bsc_cs') fd.append('pattern', document.getElementById('prmPattern').value.split(' ')[0]);
   fd.append('title', title);
   fd.append('price', price);
   if (originalPrice) fd.append('originalPrice', originalPrice);

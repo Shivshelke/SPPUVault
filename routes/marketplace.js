@@ -47,13 +47,15 @@ router.get('/preview/:id', async (req,res) => {
 router.get('/related', async (req,res) => {
   const {year,branch,subject,pattern} = req.query;
   if (![year,branch,subject,pattern].every(v => typeof v === 'string' && v.trim() && v.length <= 200)
-      || !Object.hasOwn(years,year) || !['2019','2024'].includes(pattern)) return res.json([]);
+      || !Object.hasOwn(years,year) || !['2019','2024','2025'].includes(pattern)) return res.json([]);
   try {
-    const filter = year === 'first' ? {year,subject} : {year,subject,branch};
-    const products = await Product.find({...filter,isPublished:true,contentType:'solved'}).sort({createdAt:-1});
-    if (!products.length) return res.json([]);
-    const files = await require('../models/File').find({...filter,contentType:'regular'},
+    const course = year === 'first' ? {year} : {year,branch};
+    const names = require('../utils/subjects').subjectFilter(year,branch,subject);
+    const files = await require('../models/File').find({...course,subject:names,contentType:'regular'},
       'year branch subject pattern session originalName').lean();
+    if (!files.length) return res.json([]);
+    const products = await Product.find({...course,isPublished:true},
+      'title slug description year branch pattern subject contentType price isPublished').sort({createdAt:-1});
     res.json(related(products,files,{year,branch,subject,pattern}));
   } catch { res.status(503).json([]); }
 });

@@ -16,17 +16,45 @@ function publicProduct(p) {
     (result.description || 'Preview this study material.').slice(0,95);
   return result;
 }
-const normalize = s => String(s || '').trim().toLowerCase().replace(/\s+/g,' ');
+const {primary} = require('./subjects');
+const normalize = s => String(s || '').toLowerCase().replace(/[-–—\s]+/g,' ').trim();
+const types = ['solved','notes','micro','imp','pyq','subject-pack','revision'];
+
+function productSubject(p) {
+  // Older records have no subject, or merge both FE mathematics courses.
+  const name = (p.title || '').split(/\s*[-–—]\s*(?:solved paper|important questions|most probable questions|handwritten notes)\b/i)[0]
+    .replace(/\s+[- ]*final$/i,'').trim();
+  if (normalize(p.subject) === 'engineering mathematics' && /^engineering mathematics i{1,3}$/.test(normalize(name))) return name;
+  return p.subject || name;
+}
+
 function related(products, files, {year,branch,subject,pattern}) {
-  const matches = item => item.year === year && normalize(item.subject) === normalize(subject) &&
-    (year === 'first' || normalize(item.branch) === normalize(branch));
-  return products.filter(p => {
-    if (!p.isPublished || p.contentType !== 'solved' || !matches(p)) return false;
-    const session = p.title.match(/\b([a-z]{3} 20\d\d)\b/i)?.[1];
-    if (!session) return false;
-    const patterns = new Set(files.filter(f => matches(f) && normalize(examSession(f)) === normalize(session))
-      .map(f => String(f.pattern)));
-    return patterns.size === 1 && patterns.has(pattern) && (!p.pattern || String(p.pattern) === pattern);
-  }).slice(0,4).map(publicProduct);
+  const key = name => normalize(primary(year,branch,name));
+  const inCourse = item => item.year === year && (year === 'first' || normalize(item.branch) === normalize(branch));
+  const papers = files.filter(f => inCourse(f) && key(f.subject) === key(subject));
+  if (!papers.some(f => String(f.pattern) === pattern)) return [];
+  const groups = new Map(types.map(type => [type,[]]));
+  const seen = new Set();
+  for (const p of products) {
+    if (!p.isPublished || !groups.has(p.contentType) || !inCourse(p) || key(productSubject(p)) !== key(subject)) continue;
+    const labels = [...(p.title + ' ' + (p.description || '')).matchAll(/\b(20\d\d)\s+pattern\b/ig)].map(m=>m[1]);
+    if (p.pattern) labels.push(String(p.pattern).replace(/\s+pattern$/i,''));
+    if (labels.some(label => label !== pattern)) continue;
+    const session = p.title.match(/\b([a-z]{3})[a-z]*\s+(20\d\d)\b/i);
+    let evidence = papers;
+    if (p.contentType === 'solved' && session) {
+      evidence = papers.filter(f => normalize(examSession(f)) === normalize(session[1]+' '+session[2]));
+    } else if (p.contentType === 'solved' && !labels.length) continue;
+    if (!evidence.some(f => String(f.pattern) === pattern)) continue;
+    if (!labels.length && new Set(evidence.map(f=>String(f.pattern))).size !== 1) continue;
+    const id = String(p._id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    groups.get(p.contentType).push(p);
+  }
+  // One of each kind first, then fill remaining places with other editions.
+  const selected = [];
+  for (const group of groups.values()) if (group.length) selected.push(group.shift());
+  return selected.concat(...groups.values()).slice(0,4).map(publicProduct);
 }
 module.exports = { publicProduct, related, years };

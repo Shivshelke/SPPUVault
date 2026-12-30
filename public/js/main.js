@@ -797,6 +797,8 @@ async function showRelated(params, request) {
       link.className = 'paper-premium';
       link.innerHTML = '<img alt="" loading="lazy"><span><small>PREMIUM</small><strong></strong><b></b></span>';
       link.querySelector('img').src = p.thumbnailUrl;
+      const label = {solved:'SOLVED',micro:'MICRO',notes:'NOTES',imp:'IMP',pyq:'PYQ',revision:'REVISION','subject-pack':'BUNDLE'};
+      link.querySelector('small').textContent = 'PREMIUM · ' + label[p.contentType];
       link.querySelector('strong').textContent = p.title;
       link.querySelector('b').textContent = '₹' + p.price + ' · View details →';
       return link;

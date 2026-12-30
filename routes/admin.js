@@ -312,6 +312,8 @@ router.post('/product', (req, res) => {
         }
 
         const product = await Product.create({
+          ...(typeof req.body.subject === 'string' && req.body.subject.trim() ? {subject:req.body.subject.trim()} : {}),
+          ...(['2019','2024','2025'].includes(req.body.pattern) ? {pattern:req.body.pattern} : {}),
           title,
           slug,
           description: description || 'Premium material for SPPU students.',
