@@ -61,6 +61,7 @@ app.use('/api', globalLimiter);
 // Webhook must be parsed as raw body for signature verification
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
 
+app.post('/api/library-2019-migration', express.raw({type:'application/octet-stream'}), require('./utils/libraryRelease'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
