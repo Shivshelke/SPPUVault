@@ -783,7 +783,32 @@ function buildSubjectTags(subjects, isGrouped = false, papers = []) {
 }
 
 // ── Subject selection ─────────────────────────────────────────────────────────
+let relatedRequest = 0;
+async function showRelated(params, request) {
+  try {
+    const res = await fetch('/api/marketplace/related?' + params);
+    if (!res.ok) return;
+    const products = await res.json();
+    if (request !== relatedRequest || !products.length) return;
+    const section = document.getElementById('premiumRelated');
+    const cards = products.slice(0,4).map(p => {
+      const link = document.createElement('a');
+      link.href = '/product?id=' + encodeURIComponent(p.slug || p._id);
+      link.className = 'paper-premium';
+      link.innerHTML = '<img alt="" loading="lazy"><span><small>PREMIUM</small><strong></strong><b></b></span>';
+      link.querySelector('img').src = p.thumbnailUrl;
+      link.querySelector('strong').textContent = p.title;
+      link.querySelector('b').textContent = '₹' + p.price + ' · View details →';
+      return link;
+    });
+    section.querySelector('div').replaceChildren(...cards);
+    section.hidden = false;
+  } catch { /* Optional recommendations never block free papers. */ }
+}
+
 async function selectSubject(subject, pattern = '2024', strict = false) {
+  const request = ++relatedRequest;
+  document.getElementById('premiumRelated').hidden = true;
   const seoPath = currentYear === 'first'
     ? getSeoUrl(currentYear, 'FE', subject)
     : getSeoUrl(currentYear, currentBranch, subject);
@@ -847,6 +872,10 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
 
     allFiles = files;
     renderFileGrid(files, 'fileGrid');
+    if (request === relatedRequest && files.some(f => String(f.pattern) === pattern)) {
+      if (!params.has('branch')) params.set('branch','FE');
+      showRelated(params,request);
+    }
 
     // Render Year x Month table if DSA is selected
     const dsaArea = document.getElementById('dsaTableArea');

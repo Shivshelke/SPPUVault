@@ -60,7 +60,7 @@ const globalLimiter = rateLimit({
   message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
 });
 // Catalog JSON supports rendering but should never become a search result.
-app.get(['/api/config', '/api/files'], (req, res, next) => {
+app.get(['/api/config', '/api/files', '/api/marketplace/products', '/api/marketplace/product/:id', '/api/marketplace/related'], (req, res, next) => {
   res.set('X-Robots-Tag', 'noindex');
   next();
 });
@@ -451,6 +451,17 @@ app.get(['/bsc-computer-science', '/bsc-computer-science/:branchSlug', '/bsc-com
   return renderLiveBscProgram(req, res, 'computer-science', ySlug, sSlug, subjectSlug);
 });
 
+const {publicProduct} = require('./utils/marketSeo');
+app.get(['/marketplace','/marketplace.html'], ensureDbConnected, async (req,res) => {
+  try {
+    const rows = await require('./models/Product').find({isPublished:true},'slug title year branch price').lean();
+    const links = rows.map(p => '<a class="product-card" style="padding:1rem" href="/product?id=' +
+      encodeURIComponent(p.slug || p._id) + '">' + escapeText(publicProduct(p).seoTitle) + '</a>').join('');
+    res.type('html').send(getStaticFile('marketplace.html').replace(/(id="productGrid">)[\s\S]*?<\/main>/,
+      (_,open) => open + links + '</main>'));
+  } catch { res.sendStatus(503); }
+});
+
 // ── Product SEO Route ─────────────────────────────────────────────────────────
 app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next) => {
   const productId = req.query.id;
@@ -468,13 +479,14 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
       p = await Product.findOne({ slug: productId });
     }
     if (!p || !p.isPublished) return res.status(404).send(getStaticFile('404.html'));
+    p = publicProduct(p);
     const path = '/product?id=' + encodeURIComponent(p.slug || p._id);
     const base = getSiteBaseUrl(req);
     const prodUrl = base + path;
-    const prodDesc = p.description || p.title;
-    const prodImage = p.thumbnailUrl || base + '/og-image.jpg';
+    const prodDesc = p.seoDescription;
+    const prodImage = base + p.thumbnailUrl;
     const prodPrice = p.price || 0;
-    const prodTitle = p.title + ' | SPPUVault Marketplace';
+    const prodTitle = p.seoTitle;
     let html = getStaticFile('product.html');
 
     const productSchema = {
@@ -483,7 +495,7 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
       "name": p.title,
       "description": prodDesc,
       "image": prodImage,
-      "category": p.category || "Study Material",
+      "category": p.contentType || "Study Material",
       "offers": {
         "@type": "Offer",
         "url": prodUrl,
@@ -499,7 +511,7 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
 
     const meta = { description: prodDesc, 'og:description': prodDesc, 'og:title': prodTitle,
       'og:image': prodImage, 'og:url': prodUrl };
-    const fields = { pTitle: p.title, pDesc: prodDesc, pPrice: '₹' + prodPrice,
+    const fields = { pTitle: p.title, pDesc: p.description || p.title, pPrice: '₹' + prodPrice,
       pCategory: (p.contentType || 'Material').toUpperCase(), pBranch: p.branch || 'Any',
       pSem: 'Semester ' + (p.semester || 'Any') };
     html = html
@@ -624,6 +636,9 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 Disallow: /my-purchases.html
+Allow: /api/marketplace/preview/
+Allow: /api/marketplace/products$
+Allow: /api/marketplace/product/
 Allow: /api/config$
 Allow: /api/files?year=
 
@@ -773,6 +788,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
       }
     });
 
+    addUrl(base + '/marketplace', '0.7');
     // Populate published Marketplace Products into sitemap
     try {
       const Product = require('./models/Product');

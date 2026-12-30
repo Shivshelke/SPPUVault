@@ -268,6 +268,9 @@
       font-size: 1.5rem;
       cursor: pointer;
     }
+      .main-preview-card { background:#fffaf0; border-color:#e4c581 !important; }
+    .main-preview-card .preview-badge { color:#805609; background:#ffedbd; }
+    [data-theme="dark"] .main-preview-card { background:#241f19; border-color:#927645 !important; }
   </style>
 </head>
 <body>
@@ -463,14 +466,7 @@
         currentPrice = p.price;
 
         if (p.title) {
-          document.title = `${p.title} | SPPUVault Marketplace`;
-
-          const ogTitle = document.querySelector('meta[property="og:title"]');
-          if (ogTitle) ogTitle.content = `${p.title} | SPPUVault Marketplace`;
-          const ogImg = document.querySelector('meta[property="og:image"]');
-          if (ogImg && p.thumbnailUrl) ogImg.content = p.thumbnailUrl;
-          
-
+          document.title = p.seoTitle;
         }
 
         document.getElementById('pTitle').textContent = p.title;

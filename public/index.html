@@ -163,6 +163,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="/js/theme.js" defer></script>
+  <style>
+    .paper-premium {
+      display:grid; grid-template-columns:56px minmax(0,1fr); gap:14px; align-items:center;
+      padding:14px; border-radius:14px; border:1px solid #e4c581; text-decoration:none;
+      color:var(--text); background:linear-gradient(115deg,#fffaf0,#fffdf8); box-shadow:0 4px 14px #8056090d;
+    }
+    .paper-premium img { width:56px; height:76px; object-fit:cover; object-position:top; border-radius:5px; box-shadow:0 2px 7px #80560925; }
+    .paper-premium strong { display:block; font-size:.94rem; margin:6px 0; line-height:1.35; }
+    .paper-premium small { background:#ffedbd; color:#805609; font-weight:700; font-size:.66rem; border-radius:5px; padding:3px 7px; letter-spacing:.06em; }
+    .paper-premium b { color:var(--accent); font-size:.84rem; }
+    @media (max-width:600px) { .paper-premium { padding-right:38px; } }
+    .paper-premium:hover { border-color:#bb8f37; }
+    [data-theme="dark"] .paper-premium { background:#241f19; color:#fffaf0; }
+  </style>
 </head>
 
 <body>
@@ -439,6 +453,10 @@
         </div>
         <div id="dsaTableArea" style="margin-bottom: 1.5rem; overflow-x: auto;"></div>
         <div class="file-grid" id="fileGrid"></div>
+        <section id="premiumRelated" hidden style="margin-top:2rem">
+          <h3>Premium Solved Papers</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:1rem;margin-top:1rem"></div>
+        </section>
       </div>
     </div>
   </section>
@@ -719,7 +737,7 @@
           Access free study material or unlock verified solved PYQs, handwritten notes, and IMP questions.
         </p>
         <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-          <a href="/marketplace" class="btn-premium" onclick="if(typeof isLoggedIn !== 'undefined' && !isLoggedIn) { window.location.href='/student-login.html?redirect=/marketplace.html'; return false; }"
+          <a href="/marketplace" class="btn-premium"
             style="text-decoration: none; padding: 1rem 2rem; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(139, 92, 246, 0.3);">
             Enter Premium Library
           </a>
@@ -1354,7 +1372,7 @@
   </div>
 
   <script defer src="/js/library.js"></script>
-  <script src="/js/main.js?v=24.8" defer></script>
+  <script src="/js/main.js?v=25.0" defer></script>
   <script defer src="/js/ads.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

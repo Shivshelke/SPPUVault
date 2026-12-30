@@ -13,15 +13,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Premium Study Materials & Solved PYQs | SPPUVault Marketplace</title>
-  <meta name="description" content="Explore verified SPPU Engineering study materials, handwritten topper notes, and solved PYQ sets for 2024 Pattern exams on SPPUVault Marketplace.">
-  <meta name="robots" content="noindex, follow">
+  <meta name="description" content="Explore verified SPPU Engineering study materials, handwritten topper notes, and solved PYQ sets on SPPUVault Marketplace.">
+  <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://sppupyq.live/marketplace" />
   
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sppupyq.live/marketplace">
   <meta property="og:title" content="Premium Study Materials & Solved PYQs | SPPUVault Marketplace">
-  <meta property="og:description" content="Explore verified SPPU Engineering study materials, handwritten topper notes, and solved PYQ sets for 2024 Pattern exams on SPPUVault.">
+  <meta property="og:description" content="Explore verified SPPU Engineering study materials, handwritten topper notes, and solved PYQ sets on SPPUVault.">
   <meta property="og:image" content="https://sppupyq.live/assets/og-image.png">
   
   <!-- Structured Data -->
@@ -640,6 +640,53 @@
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+    .product-card {
+      background:linear-gradient(145deg,#fff 25%,#fffaf0);
+      border:1px solid #e4c581;
+      box-shadow:0 5px 16px #8056090d;
+    }
+    .product-card:hover { box-shadow:0 9px 22px #8056091a; }
+    .product-thumbnail {
+      background:linear-gradient(125deg,#fbf3df,#f3dfad);
+      border-bottom:1px solid #e4c581;
+      align-items:flex-start;
+      padding-top:24px;
+    }
+    .product-thumbnail img {
+      width:78%; height:auto; min-height:100%; border-radius:5px;
+      box-shadow:0 0 0 1px #80560922, 5px -5px #fffdf5, 6px -6px #80560926,0 6px 18px #72532733;
+    }
+    .product-thumbnail .preview-badge {
+      z-index:2; top:12px; right:auto; left:0; display:flex; align-items:center; gap:5px;
+      color:#654306; background:linear-gradient(110deg,#ffedbd,#f9d884);
+      border:1px solid #d7ad52; border-left:none; border-radius:0 20px 20px 0;
+      font-size:11px; font-weight:700; box-shadow:0 2px 5px #80560922;
+    }
+    .product-card .btn-share { background:#fffaf0 !important; border:1px solid #e4c581 !important; }
+    .btn-share svg { stroke:#805609; }
+    .product-meta span:first-child { color:#805609; background:#ffedbd; padding:4px 7px; border-radius:5px; }
+    .product-footer { flex-wrap:wrap; gap:10px; border-color:#e4c58188; }
+    .premium-price { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .premium-price del { color:var(--text-secondary); font-size:.8rem; }
+    .premium-discount { color:#14684c; font-size:.72rem; font-weight:700; white-space:nowrap; }
+    .product-card .btn-buy { white-space:nowrap; }
+    @media(min-width:769px) {
+      .product-footer .btn-group { flex:1 0 100%; }
+      .product-footer .btn-group > * { flex:1; }
+    }
+    [data-theme="dark"] .product-card { background:#241f19; border-color:#927645; }
+    [data-theme="dark"] .product-thumbnail { background:linear-gradient(125deg,#453920,#745c2e); }
+    [data-theme="dark"] .premium-discount { color:#6ce2b1; }
+    @media(max-width:768px) {
+      .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .product-thumbnail { padding-top:19px; }
+      .product-thumbnail .preview-badge { top:9px; font-size:9px; padding:4px 7px; }
+      .product-meta { gap:4px; letter-spacing:0; flex-wrap:wrap; }
+      .product-title { -webkit-line-clamp:3; line-clamp:3; overflow-wrap:anywhere; }
+      .product-footer { flex-direction:column; align-items:stretch; gap:8px; }
+      .product-footer .btn-buy { width:100%; padding:.6rem; font-size:.82rem; }
+      .premium-price { gap:5px; }
+    }
   </style>
 </head>
 
@@ -746,8 +793,6 @@
             `;
             nav.style.visibility = 'visible';
           }
-        } else {
-          window.location.href = '/student-login.html?redirect=/marketplace.html';
         }
       })
       .catch(e => console.error('Auth load error', e));
@@ -757,7 +802,7 @@
       const grid = document.getElementById('productGrid');
       
       // Show skeletons
-      grid.innerHTML = Array(6).fill(0).map(() => `
+      if (!grid.querySelector("a")) grid.innerHTML = Array(6).fill(0).map(() => `
         <article class="skeleton-card">
           <div class="skeleton-img"></div>
           <div class="skeleton-body">
@@ -798,7 +843,7 @@
       const filtered = allProducts.filter(p => {
         if (currentFilters.year !== 'all' && String(p.year) !== currentFilters.year) return false;
         if (currentFilters.sem !== 'all' && String(p.semester) !== currentFilters.sem) return false;
-        if (currentFilters.content !== 'all' && p.contentType !== currentFilters.content) return false;
+        if (currentFilters.content !== 'all' && p.contentType !== ({pyq:'solved',imp:'micro'}[currentFilters.content] || currentFilters.content)) return false;
         if (currentFilters.branch !== 'all' && p.branch !== currentFilters.branch) return false;
         if (currentFilters.subject !== 'all') {
           if (p.subject && p.subject !== 'all' && p.subject.trim() !== '') {
@@ -851,7 +896,11 @@
       // Ensure pinned products always appear on top
       filtered.sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
 
-      grid.innerHTML = filtered.map(p => {
+      grid.innerHTML = filtered.map(item => {
+        const p = {...item};
+        for (const key of ['title','branch','subject','year']) {
+          if (p[key]) p[key] = p[key].replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+        }
         // Format specific elements
         let badgeHTML = '';
         if (p.isPinned) {
@@ -875,29 +924,22 @@
         const thumb = p.thumbnailUrl || 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&q=80';
 
         // Price display logic
-        let priceHTML = `<span class="product-price">₹${p.price}</span>`;
-        if (p.originalPrice && p.originalPrice > p.price) {
-          const offPercent = Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100);
-          priceHTML = `
-            <div style="display:flex; flex-direction:column; line-height:1.2;">
-              <span style="color:var(--text-secondary); text-decoration:line-through; font-size:0.85rem;">₹${p.originalPrice}</span>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="product-price">₹${p.price}</span>
-                <span style="background:rgba(16,185,129,0.1); color:#10b981; padding:2px 6px; border-radius:4px; font-size:0.75rem; font-weight:700;">${offPercent}% OFF</span>
-              </div>
-            </div>
-          `;
-        }
+        const discount = p.originalPrice > p.price
+          ? Math.round(100 * (1 - p.price / p.originalPrice)) : 0;
+        const priceHTML = `<div class="premium-price">
+          <span class="product-price">₹${p.price}</span>
+          ${discount ? `<del>₹${p.originalPrice}</del><span class="premium-discount">${discount}% OFF</span>` : ''}
+        </div>`;
 
         return `
           <article class="product-card" style="position: relative; ${p.isPinned ? 'border: 1px solid rgba(245, 158, 11, 0.4); box-shadow: 0 8px 30px rgba(245, 158, 11, 0.08);' : ''}">
-            <button class="btn-share" title="Copy Link" onclick="shareProduct('${p.slug || p._id}', '${p.title.replace(/'/g, "\\'")}')" style="position:absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); transition: all 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            <button class="btn-share" title="Copy Link" data-title="${p.title}" onclick="shareProduct('${p.slug || p._id}', this.dataset.title)"  style="position:absolute; top: 12px; right: 12px; z-index: 10; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); transition: all 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
             </button>
             ${badgeHTML}
             <div class="product-thumbnail" onclick="window.location.href='/product?id=${p.slug || p._id}'" style="cursor: pointer;">
-              <div class="preview-badge">PREVIEW</div>
-              <img src="${thumb}" alt="${p.title}" style="filter: contrast(1.1) brightness(0.9);" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&q=80';">
+              ${badgeHTML ? '' : '<div class="preview-badge"><svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 7l4-5h8l4 5-8 11zM2 7h16M6 2l4 16 4-16"/></svg>PREMIUM</div>'}
+              <img src="${thumb}" alt="${p.title}"  loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&q=80';">
             </div>
             <div class="product-info">
               <div class="product-meta">
@@ -906,7 +948,7 @@
                 <span style="text-transform:capitalize">${p.year || 'All'} Year</span>
               </div>
               <h3 class="product-title" onclick="window.location.href='/product?id=${p.slug || p._id}'" style="cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color=''"> ${p.title}</h3>
-              <p class="product-subtitle">${p.branch || 'Common'} | ${p.subject || 'Various'}</p>
+              <p class="product-subtitle">${p.branch || 'Common'}${p.subject ? ' · ' + p.subject : ''}</p>
               <div class="product-footer">
                 ${priceHTML}
                 <div class="btn-group">
@@ -922,6 +964,9 @@
 
     // Event Listeners for Filters
     document.addEventListener('DOMContentLoaded', () => {
+      const filter = document.getElementById('filterContent');
+      const type = new URLSearchParams(location.search).get('content');
+      if ([...filter.options].some(o => o.value === type)) currentFilters.content = filter.value = type;
       loadProducts();
 
       // Helper to update subjects

@@ -88,7 +88,8 @@ test('Google can render public catalogs without crawling payment or download han
   assert.match(group,/Disallow: \/api\//);
   assert.match(group,/Disallow: \/admin\//);
   assert.deepEqual(group.split('\n').filter(line => line.startsWith('Allow: ')),
-    ['Allow: /','Allow: /api/config$', 'Allow: /api/files?year=']);
+    ['Allow: /','Allow: /api/marketplace/preview/', 'Allow: /api/marketplace/products$',
+     'Allow: /api/marketplace/product/', 'Allow: /api/config$', 'Allow: /api/files?year=']);
   for (const path of ['/api/config','/api/files?year=first']) {
     assert.equal((await get(path)).headers.get('x-robots-tag'),'noindex');
   }

@@ -31,24 +31,53 @@ async function createRazorpayOrder(options) {
   return data;
 }
 
+const {publicProduct, related, years} = require('../utils/marketSeo');
+const {ObjectId} = require('../utils/db');
+router.get('/preview/:id', async (req,res) => {
+  if (!ObjectId.isValid(req.params.id)) return res.sendStatus(404);
+  try {
+    const p = await Product.findById(req.params.id);
+    if (!p?.isPublished) return res.sendStatus(404);
+    await require('../utils/marketPreview').preview(p,res);
+  } catch {
+    res.redirect('/logo.png');
+  }
+});
+
+router.get('/related', async (req,res) => {
+  const {year,branch,subject,pattern} = req.query;
+  if (![year,branch,subject,pattern].every(v => typeof v === 'string' && v.trim() && v.length <= 200)
+      || !Object.hasOwn(years,year) || !['2019','2024'].includes(pattern)) return res.json([]);
+  try {
+    const filter = year === 'first' ? {year,subject} : {year,subject,branch};
+    const products = await Product.find({...filter,isPublished:true,contentType:'solved'}).sort({createdAt:-1});
+    if (!products.length) return res.json([]);
+    const files = await require('../models/File').find({...filter,contentType:'regular'},
+      'year branch subject pattern session originalName').lean();
+    res.json(related(products,files,{year,branch,subject,pattern}));
+  } catch { res.status(503).json([]); }
+});
+
 // GET /api/marketplace/products
 router.get('/products', async (req, res) => {
   try {
     const { year, branch, semester, content, search } = req.query;
+    if (![year,branch,semester,content,search].every(v => v === undefined || typeof v === 'string'))
+      return res.sendStatus(400);
     const query = { isPublished: true };
     
     if (year && year !== 'all') query.year = year;
     if (branch && branch !== 'all') query.branch = branch;
     if (semester && semester !== 'all') query.semester = semester;
-    if (content && content !== 'all') query.contentType = content;
+    if (content && content !== 'all') query.contentType = content === 'pyq' ? 'solved' : content === 'imp' ? 'micro' : content;
     
     if (search) {
-      const regex = new RegExp(search, 'i');
+      const regex = new RegExp(String(search).slice(0,120).replace(/[.*+?^{}()\[\]|\\$]/g, '\\$&'), 'i');
       query.$or = [{ title: regex }, { subject: regex }, { branch: regex }];
     }
 
     const products = await Product.find(query).sort({ isPinned: -1, createdAt: -1 });
-    res.json(products);
+    res.json(products.filter(p => p.isPublished).map(publicProduct));
   } catch (err) {
     console.error('Marketplace Products API Error:', err);
     res.status(500).json({ error: 'Failed to fetch products' });
@@ -66,8 +95,8 @@ router.get('/product/:id', async (req, res) => {
     if (!product) {
       product = await Product.findOne({ slug: req.params.id });
     }
-    if (!product) return res.status(404).json({ error: 'Product not found' });
-    res.json(product);
+    if (!product?.isPublished) return res.status(404).json({ error: 'Product not found' });
+    res.json(publicProduct(product));
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch product' });
   }

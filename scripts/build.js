@@ -6,7 +6,7 @@ const home = read('public/index.html');
 const calculator = read('public/sgpa-calculator.html');
 write('public/sgpa-calculator/index.html', calculator);
 const templates = {};
-for (const name of Object.keys(require('../utils/staticFiles').TEMPLATES)) {
+for (const name of new Set([...Object.keys(require('../utils/staticFiles').TEMPLATES), 'marketplace.html'])) {
   templates[name] = read('public/' + name);
 }
 write('utils/staticFiles.js', read('utils/staticFiles.js').replace(
