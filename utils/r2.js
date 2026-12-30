@@ -7,15 +7,15 @@ const { getDb } = require('./db');
 async function request(shared, key, options) {
   if (shared && options.method !== 'GET') throw Error('Read-only library');
   const prefix = shared ? 'R2_SHARED_' : 'R2_LIVE_';
-  const accessKeyId = process.env[prefix+'ACCESS_KEY_ID'];
-  const secretAccessKey = process.env[prefix+'SECRET_ACCESS_KEY'];
-  const account = process.env.R2_ACCOUNT_ID;
+  const accessKeyId = process.env[prefix+'ACCESS_KEY_ID']?.trim();
+  const secretAccessKey = process.env[prefix+'SECRET_ACCESS_KEY']?.trim();
+  const account = process.env.R2_ACCOUNT_ID?.trim();
   if (!accessKeyId || !secretAccessKey || !/^[a-f0-9]{32}$/.test(account || '')) {
     throw Error('R2 is not configured');
   }
   const client = new AwsClient({accessKeyId, secretAccessKey, service:'s3', region:'auto', retries:1});
   const bucket = shared ? 'sppupyq-library' : 'sppupyq-live';
-  return client.fetch(`https://${account}.r2.cloudflarestorage.com/${bucket}/${key}`, {...options,redirect:'error'});
+  return client.fetch(`https://${account}.r2.cloudflarestorage.com/${bucket}/${key}`, {...options,redirect:'manual'});
 }
 
 async function upload(file) {

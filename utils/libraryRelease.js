@@ -50,5 +50,5 @@ module.exports = async (req,res)=>{
       update:{$setOnInsert:{...file,_id:ids[i],uploadDate:new Date(file.uploadDate)}},upsert:true
     }})));
     res.json({batch,count:await files.countDocuments({_id:{$in:ids}})});
-  } catch(e){res.status(503).json({step,code:e.code||'unavailable'});}
+  } catch(e){res.status(503).json({step,code:e.code||e.name,reason:['configured','redirect','network','fetch','header','crypto','URL','request','socket','stream','memory','Buffer','subrequest'].filter(word=>e.message.includes(word))});}
 };
