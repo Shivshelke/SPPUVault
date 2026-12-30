@@ -58,3 +58,44 @@ test('catalog and sitemap share the same published papers', async t => {
   assert.ok(!(await sitemap()).includes(subject));
   assert.match(await (await get(subject)).text(),/name="robots" content="noindex, follow"/);
 });
+
+test('old branches resolve precisely and published products have stable public metadata', async t => {
+  const Product = require('../models/Product');
+  const product = { _id:'abc', slug:'sample', title:'A & B', price:12, branch:'FE', year:'first',
+    description:'Study <notes>', isPublished:true, contentType:'notes' };
+  t.mock.method(db,'connectDB',async()=>{});
+  t.mock.method(Product,'findOne',async q=>q.slug==='sample' ? product : null);
+  t.mock.method(Product,'find',q=>({lean:async()=>q.isPublished && q.branch==='FE' ? [product] : []}));
+  t.mock.method(File,'distinct',async()=>[]);
+  t.mock.method(require('../models/CategoryConfig'),'findOne',async()=>null);
+  t.mock.method(File,'find',()=>({
+    sort(){return this;},
+    async lean(){return [{subject:'Advanced C Programming', semester:'2',pattern:'2024'}];}
+  }));
+  const server = require('../server').listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const get = path=>fetch('http://127.0.0.1:'+server.address().port+path,{redirect:'manual'});
+  const old = '/bsc_cs-year-fy-b-sc-cs-engineering';
+  for (const [path,target] of [
+    [old,'/bsc/computer-science/fy'],
+    [old+'/advanced-c-programming','/bsc/computer-science/fy/sem-2/advanced-c-programming'],
+    ['/third-year-instrumentation-engineering','/third-year-instrumentation-and-control-engineering'],
+    ['/final-year-instrumentation-engineering','/final-year-instrumentation-and-control-engineering']
+  ]) {
+    const r = await get(path);
+    assert.equal(r.status,301);
+    assert.equal(r.headers.get('location'),target);
+  }
+  assert.equal((await get(old+'/unknown')).status,404);
+  assert.match(await (await get('/first-year-fe-engineering')).text(),/href="\/product\?id=sample"/);
+  const html = await (await get('/product?id=sample&utm_source=test')).text();
+  assert.match(html,/rel="canonical" href="https:\/\/sppupyq.live\/product\?id=sample"/);
+  assert.match(html,/id="pDesc">Study &lt;notes&gt;/);
+  assert.match(html,/id="pPrice">₹12/);
+  assert.doesNotMatch(html,/canonical.href = window.location.href|Loading product details/);
+  assert.equal(html.split('application/ld+json').length,2);
+  assert.equal((await get('/product?id=unknown')).status,404);
+  product.isPublished=false;
+  assert.equal((await get('/product?id=sample')).status,404);
+});

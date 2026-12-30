@@ -894,7 +894,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
             </button>
             ${badgeHTML}
-            <div class="product-thumbnail" onclick="window.location.href='/product.html?id=${p.slug || p._id}'" style="cursor: pointer;">
+            <div class="product-thumbnail" onclick="window.location.href='/product?id=${p.slug || p._id}'" style="cursor: pointer;">
               <div class="preview-badge">PREVIEW</div>
               <img src="${thumb}" alt="${p.title}" style="filter: contrast(1.1) brightness(0.9);" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&q=80';">
             </div>
@@ -904,12 +904,12 @@
                 <span style="color:var(--glass-border);">•</span>
                 <span style="text-transform:capitalize">${p.year || 'All'} Year</span>
               </div>
-              <h3 class="product-title" onclick="window.location.href='/product.html?id=${p.slug || p._id}'" style="cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color=''"> ${p.title}</h3>
+              <h3 class="product-title" onclick="window.location.href='/product?id=${p.slug || p._id}'" style="cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color=''"> ${p.title}</h3>
               <p class="product-subtitle">${p.branch || 'Common'} | ${p.subject || 'Various'}</p>
               <div class="product-footer">
                 ${priceHTML}
                 <div class="btn-group">
-                  <button class="btn-view" onclick="window.location.href='/product.html?id=${p.slug || p._id}'">Details</button>
+                  <a class="btn-view" style="text-decoration:none;text-align:center" href="/product?id=${encodeURIComponent(p.slug || p._id)}">Details</a>
                   <button class="btn-buy" onclick="buyProduct('${p._id}')">${p.price === 0 ? 'Get Free' : 'Buy Now'}</button>
                 </div>
               </div>
@@ -1103,7 +1103,7 @@
 
     function shareProduct(id, title) {
       event.stopPropagation(); // prevent card click if any
-      const url = window.location.origin + '/product.html?id=' + id;
+      const url = window.location.origin + '/product?id=' + id;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => {
           alert('Link copied! You can now share "' + title + '"');

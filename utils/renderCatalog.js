@@ -1,7 +1,7 @@
 const { patterns, examSession } = require('./catalog');
 
 module.exports = function renderCatalog({
-  template, files, base, canonicalPath, breadcrumbSchema, year, branch, subject, getSeoUrl, escapeText: esc
+  template, files, materials = [], base, canonicalPath, breadcrumbSchema, year, branch, subject, getSeoUrl, escapeText: esc
 }) {
   const url = base + canonicalPath;
   const codes = patterns.filter(code => files.some(f => String(f.pattern) === code));
@@ -62,11 +62,14 @@ module.exports = function renderCatalog({
   }) : [...links.values()].sort().map(link => `<li>${link}</li>`);
   const parents = breadcrumbSchema.itemListElement.slice(0, -1)
     .map(item => `<a href="${esc(item.item)}">${esc(item.name)}</a>`).join(' / ');
+  const resources = materials.length ? `<details><summary>Study materials for ${esc(course)}</summary><ul>
+    ${materials.map(p => `<li><a href="/product?id=${encodeURIComponent(p.slug || p._id)}">${esc(p.title)}</a></li>`).join('')}
+  </ul></details>` : '';
   const content = `<div id="seo-crawler-content" class="container" style="max-width:800px;line-height:1.8" data-pattern="${codes.length === 1 ? codes[0] : ''}">
     <nav aria-label="Breadcrumb">${parents} / ${esc(subject || course)}</nav>
     <h2 style="font-size:2rem;margin-bottom:1rem;color:var(--accent)">${esc(label)}</h2>
     <p>${esc(description)}</p>
-    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>
+    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>${resources}
   </div>`;
   const meta = {
     title, description, 'og:title': title, 'twitter:title': title,

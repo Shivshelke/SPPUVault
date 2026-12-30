@@ -394,15 +394,35 @@ app.get('/bsc', (req, res) => {
   res.type('html').send(getStaticFile('bsc.html'));
 });
 
+// Resolve old B.Sc. CS links by branch and actual term, including cross-term syllabi.
+app.get(/^\/bsc_cs-year-(fy|sy)-b-sc-cs-engineering(?:\/([a-z0-9-]+))?\/?$/i, ensureDbConnected, async (req, res, next) => {
+  const program = getBscProgram('computer-science');
+  if (program?.status !== 'live') return next();
+  const year = req.params[0].toLowerCase();
+  const subject = req.params[1]?.toLowerCase();
+  const parent = '/bsc/computer-science/' + year;
+  if (!subject) return res.redirect(301, parent);
+  try {
+    const config = program.years[year];
+    const docs = await require('./models/File').find({
+      year: program.yearKey, branch: config.branch, pattern: '2024', contentType: 'regular'
+    }, 'subject semester').lean();
+    const terms = new Set(docs.filter(f => slugify(f.subject) === subject).map(f => String(f.semester)));
+    if (!terms.size) return res.status(404).send(getStaticFile('404.html'));
+    if (terms.size > 1) return res.redirect(301, parent);
+    const term = terms.has('any') ? 'any' :
+      Object.keys(config.semesters).find(key => terms.has(config.semesters[key].semValue));
+    if (!term) return res.status(404).send(getStaticFile('404.html'));
+    return res.redirect(301, parent + '/' + term + '/' + subject);
+  } catch (error) {
+    return res.status(503).send('Catalog temporarily unavailable');
+  }
+});
+
 // Gate non-live program URLs (Coming Soon & draft bsc_* routes, e.g. /bsc_aiml-year-..., /bca, /bcom, /bba, /mba, /bpharm)
 app.get(/^\/(?:bsc_(?:it|ds|cyber|aiml|regular|cs)-year-[^/]+(?:\/.*)?|(?:bca|bcom|bba|mba|bpharm)(?:\/.*)?)$/i, (req, res) => {
   const base = getSiteBaseUrl(req);
   const p = req.path.toLowerCase();
-  const csProg = getBscProgram('computer-science');
-  // If bsc_cs is live in future, let normal catalog/bsc handlers serve it
-  if (p.startsWith('/bsc_cs-year-') && csProg && csProg.status === 'live') {
-    return res.redirect(301, '/bsc/computer-science');
-  }
   const seg = p.split('/').filter(Boolean)[0] || 'program';
   const label = seg.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   let html = getStaticFile('index.html');
@@ -524,8 +544,8 @@ app.get(['/bsc-computer-science', '/bsc-computer-science/:branchSlug', '/bsc-com
 // ── Product SEO Route ─────────────────────────────────────────────────────────
 app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next) => {
   const productId = req.query.id;
-  if (!productId) {
-    return res.type('html').send(getStaticFile('product.html'));
+  if (!productId || typeof productId !== 'string') {
+    return res.status(404).send(getStaticFile('404.html'));
   }
 
   try {
@@ -537,17 +557,15 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
     if (!p) {
       p = await Product.findOne({ slug: productId });
     }
-    if (!p) return res.type('html').send(getStaticFile('product.html'));
-
-    let html = getStaticFile('product.html');
-    
-    const prodTitle = `${p.title.replace(/"/g, '&quot;')} | SPPUVault Marketplace`;
-    const prodDesc = (p.description || `Download verified SPPU Engineering study material for ${p.branch || 'all branches'}. Handwritten notes and solved PYQs on SPPUVault.`).replace(/"/g, '&quot;');
+    if (!p || !p.isPublished) return res.status(404).send(getStaticFile('404.html'));
+    const path = '/product?id=' + encodeURIComponent(p.slug || p._id);
     const base = getSiteBaseUrl(req);
-    const prodImage = p.thumbnailUrl || p.previewUrl || `${base}/assets/og-image.png`;
-    const prodIdentifier = p.slug || p._id;
-    const prodUrl = `${base}/product?id=${prodIdentifier}`;
+    const prodUrl = base + path;
+    const prodDesc = p.description || p.title;
+    const prodImage = p.thumbnailUrl || base + '/og-image.jpg';
     const prodPrice = p.price || 0;
+    const prodTitle = p.title + ' | SPPUVault Marketplace';
+    let html = getStaticFile('product.html');
 
     const productSchema = {
       "@context": "https://schema.org",
@@ -569,21 +587,24 @@ app.get(['/product', '/product.html'], ensureDbConnected, async (req, res, next)
       }
     };
 
-    html = html.replace(/<title>[^<]+<\/title>/g, `<title>${prodTitle}</title>`);
-    html = html.replace(/<link rel="canonical" href="[^"]*"/g, `<link rel="canonical" href="${prodUrl}"`);
-    html = html.replace(/<meta name="description" content="[^"]*"/g, `<meta name="description" content="${prodDesc}"`);
-    html = html.replace(/<meta property="og:title" content="[^"]*"/g, `<meta property="og:title" content="${prodTitle}"`);
-    html = html.replace(/<meta property="og:description" content="[^"]*"/g, `<meta property="og:description" content="${prodDesc}"`);
-    html = html.replace(/<meta property="og:image" content="[^"]*"/g, `<meta property="og:image" content="${prodImage}"`);
-    html = html.replace(/<meta property="og:url" content="[^"]*"/g, `<meta property="og:url" content="${prodUrl}"`);
-    
-    const schemaTag = `\n  <script type="application/ld+json">\n  ${JSON.stringify(productSchema, null, 2)}\n  </script>\n`;
-    html = html.replace('</head>', `${schemaTag}</head>`);
-    html = html.replace('<h1 class="p-title" id="pTitle">SPPU Engineering Study Material</h1>', `<h1 class="p-title" id="pTitle">${p.title}</h1>`);
+    const meta = { description: prodDesc, 'og:description': prodDesc, 'og:title': prodTitle,
+      'og:image': prodImage, 'og:url': prodUrl };
+    const fields = { pTitle: p.title, pDesc: prodDesc, pPrice: '₹' + prodPrice,
+      pCategory: (p.contentType || 'Material').toUpperCase(), pBranch: p.branch || 'Any',
+      pSem: 'Semester ' + (p.semester || 'Any') };
+    html = html
+      .replace(/<title>[^<]+<\/title>/, () => '<title>' + escapeText(prodTitle) + '</title>')
+      .replace(/<link rel="canonical"[^>]*>/, () => '<link rel="canonical" href="' + escapeText(prodUrl) + '" />')
+      .replace(/(<meta (?:name|property)="([^"]+)" content=")[^"]*"/g,
+        (tag, prefix, key) => Object.hasOwn(meta, key) ? prefix + escapeText(meta[key]) + '"' : tag)
+      .replace(/(<[^>]+ id="(pTitle|pDesc|pPrice|pCategory|pBranch|pSem)"[^>]*>)[^<]*/g,
+        (_, prefix, id) => prefix + escapeText(fields[id]))
+      .replace('</head>', () => '<script id="product-schema-jsonld" type="application/ld+json">' +
+        JSON.stringify(productSchema).replace(/</g, '\\u003c') + '</script></head>');
     res.type('html').send(html);
   } catch (err) {
     console.error('SEO Product Error:', err);
-    res.type('html').send(getStaticFile('product.html'));
+    res.status(503).send('Product temporarily unavailable');
   }
 });
 
@@ -827,13 +848,13 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     // Populate published Marketplace Products into sitemap
     try {
       const Product = require('./models/Product');
-      const marketplaceProducts = await Product.find({ isPublished: { $ne: false } }, '_id slug updatedAt createdAt').lean();
+      const marketplaceProducts = await Product.find({ isPublished: true }, '_id slug updatedAt createdAt').lean();
       marketplaceProducts.forEach(prod => {
         const prodIdentifier = prod.slug || prod._id;
         if (prodIdentifier) {
           const dt = prod.updatedAt || prod.createdAt;
           const lm = dt ? new Date(dt).toISOString().split('T')[0] : null;
-          addUrl(`${base}/product?id=${prodIdentifier}`, '0.5', lm);
+          addUrl(`${base}/product?id=${encodeURIComponent(prodIdentifier)}`, '0.5', lm);
         }
       });
     } catch (_) {}
@@ -875,6 +896,9 @@ app.get('/catalog/:year/:branch?/:subject?', (req, res) => {
 });
 
 // ── 301 Redirects for typo slugs, short aliases, and bogus pattern URLs ───────
+app.get(/^\/(third|final)-year-instrumentation-engineering\/?$/, (req, res) => {
+  res.redirect(301, '/' + req.params[0] + '-year-instrumentation-and-control-engineering');
+});
 app.get('/second-year-mechanical-engineering/universal-human-values-and-professional-ethics', (req, res) => {
   res.redirect(301, '/second-year-mechanical-engineering/universal-human-values');
 });
@@ -998,7 +1022,19 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     if (!files.length) return res.status(404).send(getStaticFile('404.html'));
     if (req.path !== canonicalPath) return res.redirect(301, canonicalPath);
 
+    // Public product links on branch pages do not depend on marketplace sign-in.
+    let materials = [];
+    if (formattedBranch && !formattedSubject) {
+      try {
+        materials = await require('./models/Product').find({
+          isPublished: true, year, branch: formattedBranch
+        }, 'slug title').lean();
+      } catch (err) {
+        console.warn('Related materials unavailable', err.message);
+      }
+    }
     const html = renderCatalog({
+      materials,
       template: getStaticFile('index.html'), files, base, canonicalPath, breadcrumbSchema,
       year, branch: formattedBranch, subject: formattedSubject, getSeoUrl, escapeText
     });
