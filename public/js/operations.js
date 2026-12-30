@@ -78,7 +78,7 @@
         for(const [key,value] of Object.entries({year,branch,pattern,subject:subject.value,contentType:'regular',semester:selected('batchSem')||'any',pdf:file})) form.append(key,value);
         status.textContent=' Uploading…';
         try {
-          const response=await fetch('/admin/upload',{method:'POST',body:form});
+          const response=await fetch('/admin/upload?storage=' + document.getElementById('paperStorage').value,{method:'POST',body:form});
           if(!response.ok || !(await response.json()).success) throw Error();
           status.textContent=' Uploaded';
           subject.disabled=true;

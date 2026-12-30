@@ -748,7 +748,7 @@ function buildSubjectTags(subjects, isGrouped = false) {
         disclaimer.style.fontSize = '0.85rem';
         disclaimer.style.opacity = '0.8';
         disclaimer.style.marginTop = '1rem';
-        disclaimer.textContent = "Disclaimer: Previous Year Question Papers belong to Savitribai Phule Pune University (SPPU) and are accessed through publicly available Google Drive links. This website does not host, own, or claim ownership of these files. If any institution or copyright owner requests removal, the links will be removed promptly.";
+        disclaimer.textContent = "Disclaimer: Previous Year Question Papers belong to Savitribai Phule Pune University (SPPU). This website does not claim ownership of these files. If any institution or copyright owner requests removal, the links will be removed promptly.";
         contentContainer.appendChild(disclaimer);
       }
     };

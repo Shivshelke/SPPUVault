@@ -134,6 +134,7 @@ router.get('/download/:id', async (req, res) => {
     }
 
     await require('../utils/insights').record('download', String(file._id));
+    if (['shared-r2','r2'].includes(file.storageProvider)) return await require('../utils/r2').serve(req,res,file,true);
     // 2. Google Drive direct redirect
     if (file.url.includes('drive.google.com') || (file.publicId && file.publicId.startsWith('google-drive'))) {
       return res.redirect(302, file.url);
@@ -173,6 +174,7 @@ router.get('/view/:id', async (req, res) => {
       }
     }
 
+    if (['shared-r2','r2'].includes(file.storageProvider)) return await require('../utils/r2').serve(req,res,file,false);
     // Direct redirect to view inline
     return res.redirect(302, file.url);
   } catch (e) {
@@ -281,6 +283,15 @@ router.get('/config', async (req, res) => {
       doc = await CategoryConfig.create({ key: 'years_config' });
     }
     cachedConfig = doc.years || {};
+    const collection = await File.getCollection();
+    const groups = await collection.aggregate([
+      {$match:{storageProvider:'shared-r2',contentType:'regular',pattern:'2019'}},
+      {$group:{_id:'$year', branches:{$addToSet:'$branch'}}}
+    ]).toArray();
+    for (const {_id,branches} of groups) {
+      const entry = cachedConfig[_id] ||= {label: _id[0].toUpperCase()+_id.slice(1)+' Year', subjects:{}};
+      entry.branches = [...new Set([...(entry.branches || []), ...branches.sort()])];
+    }
     if (!cachedConfig.bsc_cs) {
       cachedConfig.bsc_cs = BSC_CS_DEFAULT_CONFIG;
     }

@@ -161,6 +161,13 @@
             </div>
           </div>
 
+          <div class="form-group" id="storageGroup">
+            <label for="paperStorage">Storage Provider</label>
+            <select id="paperStorage">
+              <option value="r2">Cloudflare R2 (Default)</option>
+              <option value="cloudinary">Cloudinary</option>
+            </select>
+          </div>
           <div class="form-group" id="upPatternGroup" style="display:none">
             <label>Pattern <span class="req">*</span></label>
             <select id="upPattern" onchange="onPatternChange()">
@@ -1046,8 +1053,8 @@
     </div>
   </div>
 
-  <script src="/js/dashboard.js?v=2.2.0"></script>
-<script src="/js/operations.js?v=2"></script>
+  <script src="/js/dashboard.js?v=2.3.0"></script>
+<script src="/js/operations.js?v=3"></script>
 </body>
 
 </html>

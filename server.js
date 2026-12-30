@@ -167,7 +167,7 @@ async function resolveBranchAndSubject(year, branchSlug, subjectSlug) {
   }
   let dbBranches = [];
   try {
-    if (branches.length === 0) {
+    if (branches.length === 0 || (branchSlug && !branches.some(b => slugify(b) === branchSlug))) {
       dbBranches = await File.distinct('branch', { year });
     }
   } catch (err) {}
@@ -770,7 +770,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
 
     // Fetch config from DB
     let configDoc = await CategoryConfig.findOne({ key: 'years_config' });
-    let yearsConfig = configDoc ? configDoc.years : {};
+    let yearsConfig = configDoc?.years || {};
 
     const urlsMap = new Map(); // url -> { lastmod, priority }
     const addUrl = (u, priority = '0.7', lastmod = null) => {

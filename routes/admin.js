@@ -76,12 +76,26 @@ const upload = multer({
 
 router.use(requireAdmin);
 const catalog = require('../utils/catalog');
+router.put('/files/:id/library', async (req,res) => {
+  const {subject,branch,session,year} = req.body;
+  if (!['second','third','fourth'].includes(year) ||
+      ![subject,branch,session].every(v=>typeof v==='string' && v.trim() && v.length<=160 && !/[<>]/.test(v))) return res.sendStatus(400);
+  try {
+    const tag = {second:'SE',third:'TE',fourth:'BE'}[year];
+    const originalName = [tag,'2019',session.replace(' ','-'),branch,subject,'endsem'].join('-')+'.pdf';
+    const doc = await File.findOneAndUpdate({_id:req.params.id,storageProvider:'shared-r2'},
+      {$set:{subject,branch,year,session,originalName}});
+    if (!doc) return res.sendStatus(404);
+    require('./api').clearConfigCache();
+    res.json({success:true});
+  } catch { res.sendStatus(503); }
+});
 router.put('/files/:id/pattern', async (req,res)=>{
   const {pattern,previous} = req.body || {};
   if (!catalog.patterns.includes(pattern) || !catalog.patterns.includes(previous) ||
       !/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(400);
   try {
-    const filter={_id:req.params.id,contentType:'regular',year:{$in:catalog.years}};
+    const filter={_id:req.params.id,storageProvider:{$ne:'shared-r2'},contentType:'regular',year:{$in:catalog.years}};
     if (previous==='2024') filter.$or=[{pattern:previous},{pattern:{$exists:false}}];
     else filter.pattern=previous;
     const updated=await File.findOneAndUpdate(filter,{$set:{pattern,patternUpdatedAt:new Date()}});
@@ -105,7 +119,9 @@ router.get('/dashboard', (req, res) => {
 
 // POST /admin/upload
 router.post('/upload', (req, res) => {
-  upload.single('pdf')(req, res, async (err) => {
+  const useR2 = req.query.storage === 'r2';
+  const receiver = useR2 ? multer({limits:{fileSize:20*1024*1024,files:1}}) : upload;
+  receiver.single('pdf')(req, res, async (err) => {
     if (err) {
       console.error('Multer file upload error:', err);
       return res.status(400).json({ error: err.message || 'File upload failed.' });
@@ -155,6 +171,10 @@ router.post('/upload', (req, res) => {
       } else {
         if (!req.file) return res.status(400).json({ error: 'File required.' });
 
+        if (useR2 && ((contentType || 'regular') !== 'regular' || req.file.mimetype !== 'application/pdf' ||
+            req.file.buffer.toString('ascii',0,5) !== '%PDF-')) {
+          return res.status(400).json({error:'Only regular question paper PDFs are supported.'});
+        }
         const record = {
           originalName: (customFileName && customFileName.trim()) ? customFileName.trim() : req.file.originalname,
           storedName: req.file.filename || req.file.public_id,
@@ -171,6 +191,7 @@ router.post('/upload', (req, res) => {
           uploadDate: new Date()
         };
 
+        if (useR2) Object.assign(record, await require('../utils/r2').upload(req.file));
         const saved = await File.create(record);
         const slugifyLocal = s => String(s || '').toLowerCase().trim().replace(/&/g, 'and').replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/\-\-+/g, '-');
         const yrSlug = year === 'fourth' ? 'final' : year === 'bsc_cs' ? 'bsc-computer-science' : (year || 'first');
@@ -326,7 +347,7 @@ router.delete('/files/:id', async (req, res) => {
     }
 
     try {
-      if (file.publicId && !file.publicId.startsWith('google-drive')) {
+      if (!file.storageProvider && file.publicId && !file.publicId.startsWith('google-drive')) {
         await Promise.race([
           Promise.allSettled([
             cloudinary.uploader.destroy(file.publicId, { resource_type: 'raw' }),
@@ -390,8 +411,14 @@ router.get('/files', async (req, res) => {
       const r = new RegExp(search, 'i');
       query.$or = [{ originalName: r }, { subject: r }, { branch: r }];
     }
-    const files = await File.find(query).sort({ isPinned: -1, uploadDate: -1 });
-    res.json(files);
+    if (req.query.page) {
+      const page = Math.min(10000,Math.max(1,parseInt(req.query.page,10)||1));
+      res.set('X-Pinned', String(await File.countDocuments({...query,isPinned:true})));
+      query.isPinned = req.query.tab === 'pinned' ? true : {$ne:true};
+      return res.json(await File.find(query).sort({uploadDate:-1,_id:-1}).skip((page-1)*40).limit(41));
+    }
+    const cursor = File.find(query).sort({ isPinned: -1, uploadDate: -1 });
+    res.json(await (req.query.recent ? cursor.limit(6) : cursor));
   } catch (err) {
     console.error('Error fetching admin files:', err);
     res.json([]);

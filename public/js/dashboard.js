@@ -289,6 +289,7 @@ let currentSolSubMethod = 'file';
 
 function setUploadMethod(method) {
   currentUploadMethod = method;
+  document.getElementById('storageGroup').style.display = method === 'file' ? '' : 'none';
   const btnFile = document.getElementById('btnMethodFile');
   const btnLink = document.getElementById('btnMethodLink');
   const btnSolution = document.getElementById('btnMethodSolution');
@@ -641,7 +642,7 @@ async function doUpload() {
   }
 
   try {
-    const res = await fetch('/admin/upload', { method: 'POST', body: fd });
+    const res = await fetch('/admin/upload?storage=' + document.getElementById('paperStorage').value, { method: 'POST', body: fd });
     const data = await res.json();
     clearInterval(interval);
 
@@ -685,7 +686,7 @@ function showUploadAlert(msg, type) {
 
 // ── Recent files ──────────────────────────────────────────────────────────────
 async function loadRecentFiles() {
-  const res = await fetch('/admin/files');
+  const res = await fetch('/admin/files?recent=1');
   const files = await res.json();
   const el = document.getElementById('recentList');
 
@@ -816,7 +817,7 @@ window.loadPremiumAdminFilesForTab = async function () {
   }
 };
 
-async function loadAdminFiles() {
+async function loadAdminFiles(page = 1) {
   const year = document.getElementById('filterYear').value;
   const search = document.getElementById('filterSearch').value;
   const params = new URLSearchParams();
@@ -824,13 +825,15 @@ async function loadAdminFiles() {
   if (search) params.append('search', search);
   params.append('_t', Date.now());
 
+  params.set('page',page);
+  params.set('tab',window.currentFileTab);
   const res = await fetch(`/admin/files?${params}`);
   const allFiles = await res.json();
   const el = document.getElementById('adminFileList');
   if (!el) return;
 
   // Always calculate and update pinned count badge
-  const totalPinned = Array.isArray(allFiles) ? allFiles.filter(f => Boolean(f.isPinned)).length : 0;
+  const totalPinned = Number(res.headers.get('X-Pinned'));
   const pinnedBadge = document.getElementById('pinnedBadgeCount');
   if (pinnedBadge) {
     pinnedBadge.textContent = totalPinned;
@@ -838,7 +841,7 @@ async function loadAdminFiles() {
   }
 
   // Filter depending on current active tab
-  let files = Array.isArray(allFiles) ? allFiles : [];
+  let files = Array.isArray(allFiles) ? allFiles.slice(0,40) : [];
   if (window.currentFileTab === 'pinned') {
     files = files.filter(f => Boolean(f.isPinned));
   } else if (window.currentFileTab === 'free') {
@@ -890,11 +893,12 @@ async function loadAdminFiles() {
               <td>
                 ${f.isPinned ? '<span class="badge" style="background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); font-size:0.68rem; margin-right:5px; font-weight:600;">📌 PINNED</span>' : ''}
                 <a href="${escHtml(f.url)}" target="_blank" style="color:var(--accent)">${escHtml(f.originalName)}</a>
+                <small class="badge">${f.storageProvider === 'shared-r2' ? 'Shared R2' : f.storageProvider === 'r2' ? 'R2' : f.publicId?.startsWith('google-drive') ? 'Drive' : 'Cloudinary'}</small>
               </td>
               <td><span class="badge badge-year" style="font-size:0.7rem">${escHtml(f.year)}</span> <span class="badge badge-branch" style="font-size:0.7rem">${escHtml(f.branch)}</span></td>
               <td><span class="badge" style="background:var(--card-bg); color:var(--text); border:1px solid var(--border); font-size:0.7rem">${escHtml(f.semester || '—')}</span></td>
               <td>${escHtml(f.subject)}
-                ${['first','second','third','fourth'].includes(f.year) ? `
+                ${f.storageProvider === 'shared-r2' ? `<button class="btn-ghost" data-edit="${f._id}">Edit · 2019</button>` : ['first','second','third','fourth'].includes(f.year) ? `
                 <label>Pattern <select aria-label="Syllabus pattern for ${escHtml(f.originalName)}"
                   data-id="${escHtml(f._id)}" data-current="${escHtml(f.pattern||'2024')}" onchange="updatePattern(this)">
                   ${['2019','2024','2025'].map(code=>`<option ${(f.pattern||'2024')===code?'selected':''}>${code}</option>`).join('')}
@@ -915,6 +919,30 @@ async function loadAdminFiles() {
       </table>
     </div>
   `;
+  for (const [label,target] of [['Previous',page-1],['Next',page+1]]) {
+    if (target<1 || (target>page && allFiles.length<=40)) continue;
+    const button = document.createElement('button');
+    button.className='btn-ghost';
+    button.textContent=label;
+    button.onclick=()=>loadAdminFiles(target);
+    el.append(button);
+  }
+  for (const button of el.querySelectorAll('[data-edit]')) {
+    button.onclick=async()=>{
+      const file=files.find(f=>f._id===button.dataset.edit);
+      const body={};
+      for (const field of ['subject','branch','session','year']) {
+        const input=prompt(field==='year'?'Year (second, third, fourth)':field,file[field]);
+        if (!input?.trim()) return;
+        body[field]=input.trim();
+      }
+      const result=await fetch('/admin/files/'+file._id+'/library',{
+        method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+      });
+      if (result.ok) loadAdminFiles(page);
+      else alert('Could not save metadata. Check all fields.');
+    };
+  }
 }
 
 // ── Delete modal ──────────────────────────────────────────────────────────────
