@@ -1,7 +1,7 @@
 const { patterns, examSession } = require('./catalog');
 
 module.exports = function renderCatalog({
-  template, files, materials = [], base, canonicalPath, breadcrumbSchema, year, branch, subject, getSeoUrl, escapeText: esc
+  template, files, materials = [], related = [], base, canonicalPath, breadcrumbSchema, year, branch, subject, getSeoUrl, escapeText: esc
 }) {
   const url = base + canonicalPath;
   const codes = patterns.filter(code => files.some(f => String(f.pattern) === code));
@@ -28,6 +28,11 @@ module.exports = function renderCatalog({
   ].filter(Boolean).join(' · ') : '';
   const description = `SPPU ${label}${syllabus ? ' (' + syllabus + ')' : ''} — ${count}.` +
     (summary ? ' ' + summary + '.' : '');
+  // Archive filename references are distinct from syllabus and subject codes.
+  const refs = subject ? [...new Set(papers.map(f =>
+    /^(?:FE|SE|TE|BE)-20\d{2}-[a-z]{3}-20\d{2}-(\d{4}-\d{2,4})(?=-)/i.exec(f.originalName || '')?.[1]
+  ).filter(Boolean))] : [];
+  const searchDescription = refs.length ? description + ' Paper ref. ' + refs.slice(0, 3).join(', ') + '.' : description;
   const faq = [
     [`Which syllabus patterns are available for ${label}?`, syllabus || 'Check the syllabus printed on each paper.'],
     [`Which resources are available for ${label}?`, `The archive lists ${count}. ${summary || 'Choose a PDF to view its details.'}`]
@@ -36,7 +41,10 @@ module.exports = function renderCatalog({
     '@context': 'https://schema.org',
     '@graph': [
       breadcrumbSchema,
-      { '@type': 'CollectionPage', url, name: title, description, about: subject || course,
+      { '@type': 'CollectionPage', url, name: title, description: searchDescription, about: label,
+        ...(subject && { mainEntity: { '@type': 'ItemList', numberOfItems: files.length,
+          itemListElement: files.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.originalName || subject })) } }),
+        ...(related.length && { relatedLink: related.map(path => base + path) }),
         isPartOf: { '@id': base + '/#website' } },
       { '@type': 'FAQPage', '@id': url + '#faq', mainEntity: faq.map(([name, text]) => ({
         '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text }
@@ -72,8 +80,8 @@ module.exports = function renderCatalog({
     <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>${resources}
   </div>`;
   const meta = {
-    title, description, 'og:title': title, 'twitter:title': title,
-    'og:description': description, 'twitter:description': description,
+    title, description: searchDescription, 'og:title': title, 'twitter:title': title,
+    'og:description': searchDescription, 'twitter:description': searchDescription,
     'og:url': url, 'twitter:url': url, 'og:image:alt': title, 'twitter:image:alt': title,
     keywords: [subject, course, 'SPPU PYQ', ...codes.map(c => c + ' Pattern question papers')].filter(Boolean).join(', ')
   };

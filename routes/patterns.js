@@ -1,5 +1,5 @@
 const File = require('../models/File');
-const { years, examYear, pageSize, archivePath } = require('../utils/catalog');
+const { getSeoUrl, years, examYear, pageSize, archivePath } = require('../utils/catalog');
 const escape = value => String(value || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 module.exports = async function patterns(req,res) {
@@ -39,7 +39,11 @@ module.exports = async function patterns(req,res) {
     const links=files.map(file=>{
       const locked=file.downloadGate?.enabled && file.downloadGate.type!=='none';
       const url=locked?'/?q='+encodeURIComponent(file.subject):'/api/view/'+file._id;
-      return `<li><a href="${url}">${escape(file.subject)} — ${escape(file.originalName)}</a> · ${escape(file.branch||file.year)} · ${escape(file.pattern || pattern || '2024')} pattern</li>`;
+      const branch = escape(file.branch || file.year);
+      const subjectPath = file.subject && (file.year === 'first' || file.branch) &&
+        getSeoUrl(file.year, file.branch, file.subject);
+      const source = subjectPath ? `<a style="color:inherit;text-decoration:none" href="${subjectPath}" aria-label="${escape(file.subject)} — ${branch}">${branch}</a>` : branch;
+      return `<li><a href="${url}">${escape(file.subject)} — ${escape(file.originalName)}</a> · ${source} · ${escape(file.pattern || pattern || '2024')} pattern</li>`;
     }).join('');
     let alternative='';
     if (!files.length && pattern && page===1) {

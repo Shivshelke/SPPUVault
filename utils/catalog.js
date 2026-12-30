@@ -1,3 +1,42 @@
+function slugify(text) {
+  if (!text) return '';
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function getSeoUrl(year, branch, subject) {
+  const urlYear = year === 'fourth' ? 'final' : year;
+  let newUrl = '/';
+
+  if (year === 'first' || (branch && branch.toLowerCase() === 'fe')) {
+    newUrl = `/${urlYear}-year-fe-engineering`;
+    if (subject) {
+      newUrl += `/${slugify(subject)}`;
+    } else if (branch && branch.toLowerCase() !== 'fe') {
+      newUrl += `/${slugify(branch)}`;
+    }
+  } else {
+    newUrl = `/${urlYear}-year`;
+    if (branch) {
+      let branchSlug = slugify(branch);
+      if (!branchSlug.endsWith('-engineering') && branchSlug !== 'fe') {
+        branchSlug += '-engineering';
+      }
+      newUrl += `-${branchSlug}`;
+    } else {
+      newUrl += '-engineering';
+    }
+    if (subject) {
+      newUrl += `/${slugify(subject)}`;
+    }
+  }
+  return newUrl;
+}
+
 const patterns = ['2019','2024','2025'];
 const years = ['first','second','third','fourth'];
 // Require a month and the exam session in the archive naming convention.
@@ -27,4 +66,4 @@ const pageSize = 60;
 function archivePath(path, page) {
   return page > 1 ? path + '?page=' + page : path;
 }
-module.exports={pageSize,archivePath,patterns,years,examYear,examSession,catalogLinks};
+module.exports={slugify,getSeoUrl,pageSize,archivePath,patterns,years,examYear,examSession,catalogLinks};

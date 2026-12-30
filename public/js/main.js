@@ -323,7 +323,7 @@ async function init() {
       } else {
         if (nav) {
           nav.innerHTML = `
-            <a href="/student-login.html" class="btn-ghost"
+            <a href="/student-login" class="btn-ghost"
               style="color:var(--accent)!important; border-color:var(--accent)">Login / Sign Up</a>
           `;
           nav.style.visibility = 'visible';
@@ -338,7 +338,7 @@ async function init() {
       const nav = document.getElementById('studentAuthNav');
       if (nav) {
         nav.innerHTML = `
-          <a href="/student-login.html" class="nav-cta-btn">
+          <a href="/student-login" class="nav-cta-btn">
             <span>Get Started</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
           </a>
@@ -573,7 +573,7 @@ async function selectYear(year) {
         const names=papers.filter(f=>(f.pattern || '2024')===code).map(f=>f.subject);
         groups[code+' Pattern']=[...new Set([...(code==='2024'?yearData.subjects:[]),...names])];
       }
-      buildSubjectTags(groups,true);
+      buildSubjectTags(groups,true,papers);
     } catch { /* Keep configured subjects available during transient API errors. */ }
   } else {
     yearData.branches.forEach(branch => {
@@ -658,12 +658,12 @@ async function selectBranch(branch, yearData) {
       const names = files.filter(f=>String(f.pattern || '2024')===code).map(f=>f.subject);
       patterns[label] = [...new Set([...configured,...names].filter(Boolean))];
     }
-    buildSubjectTags(patterns,true);
+    buildSubjectTags(patterns,true,files);
   }
   return files;
 }
 
-function buildSubjectTags(subjects, isGrouped = false) {
+function buildSubjectTags(subjects, isGrouped = false, papers = []) {
   const grid = document.getElementById('subjectGrid');
   grid.innerHTML = '';
 
@@ -718,11 +718,21 @@ function buildSubjectTags(subjects, isGrouped = false) {
       tagsContainer.style.flexWrap = 'wrap';
       tagsContainer.style.gap = '0.6rem';
 
+      const code = patternName.split(' ')[0];
+      const live = new Set(papers.filter(f => String(f.pattern || '2024') === code).map(f => f.subject));
       list.forEach(subject => {
-        const tag = document.createElement('div');
+        const tag = document.createElement(live.has(subject) ? 'a' : 'div');
         tag.className = 'tag';
         tag.textContent = subject;
-        tag.onclick = () => selectSubject(subject, patternName.split(' ')[0], true);
+        if (live.has(subject)) {
+          tag.href = getSeoUrl(currentYear, currentBranch, subject);
+          tag.style.textDecoration = 'none';
+        }
+        tag.onclick = event => {
+          if (live.has(subject) && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+          event.preventDefault();
+          selectSubject(subject, code, true);
+        };
         tagsContainer.appendChild(tag);
       });
 

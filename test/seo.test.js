@@ -6,7 +6,7 @@ const { once } = require('node:events');
 
 test('catalog and sitemap share the same published papers', async t => {
   const branch = 'Information Technology';
-  const ai = {year:'third', branch, subject:'Artificial Intelligence', pattern:'2019', session:'Apr 2024'};
+  const ai = {year:'third', branch, subject:'Artificial Intelligence', pattern:'2019', session:'Apr 2024', originalName:'TE-2019-Apr-2024-6582-236-AI.pdf'};
   const bsc = {year:'bsc_cs', branch:'SY B.Sc. CS', semester:'3', subject:'Software Engineering', pattern:'2024'};
   const docs = [ai, {...ai, subject:'A & B <Test>', pattern:'2024'}, bsc,
     ...Array.from({length:19}, () => ({...bsc, branch:'FY B.Sc. CS', semester:'2'}))]
@@ -43,6 +43,9 @@ test('catalog and sitemap share the same published papers', async t => {
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   assert.equal((html.match(/FAQPage/g)||[]).length,1);
   assert.doesNotMatch(JSON.stringify(graph), /2024 Pattern/);
+  assert.match(graph[1].description,/Paper ref. 6582-236/);
+  assert.ok(graph[1].relatedLink.includes('https://sppupyq.live/third-year-information-technology-engineering/a-b-test'));
+  assert.equal(graph[1].mainEntity.numberOfItems,1);
   assert.equal(graph[0].itemListElement.at(-1).item,'https://sppupyq.live'+path);
   assert.equal((await get(path+'-missing')).status,404);
   const branchHtml = await (await get(path.split('/artificial')[0])).text();

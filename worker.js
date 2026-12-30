@@ -35,10 +35,15 @@ const CACHEABLE_EXACT = new Set([
 function isCacheablePublicSeoRequest(request, url) {
   if (request.method !== 'GET') return false;
   if (url.hostname !== 'sppupyq.live') return false;
-  if (url.search) return false;
+  if (request.headers.has('authorization') || request.headers.has('range')) return false;
   const accept = request.headers.get('accept') || '';
   if (accept.includes('text/markdown')) return false;
   const p = url.pathname;
+  // Keep archive pages distinct and bypass all arbitrary query variants.
+  if (/^\/(?:papers|exams)\/20\d{2}$/.test(p)) {
+    return !url.search || /^\?page=(?:[2-9]|[1-9]\d{1,2}|1000)$/.test(url.search);
+  }
+  if (url.search) return false;
   return CACHEABLE_EXACT.has(p) || CACHEABLE_PREFIXES.some(pref => p.startsWith(pref));
 }
 
@@ -71,7 +76,7 @@ export default {
     }
     if (response && response.status === 200) {
       const cc = response.headers.get('cache-control') || '';
-      if (cc.includes('public')) {
+      if (cc.includes('public') && !response.headers.has('set-cookie') && !/private|no-store/i.test(cc)) {
         ctx.waitUntil(caches.default.put(cacheKey, response.clone()).catch(err => console.warn('Cache write failed', err.name)));
       }
     }

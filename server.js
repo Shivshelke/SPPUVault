@@ -105,136 +105,37 @@ function escapeText(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function slugify(text) {
-  if (!text) return '';
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
+const { slugify, getSeoUrl } = require('./utils/catalog');
 
-function getSeoUrl(year, branch, subject) {
-  const urlYear = year === 'fourth' ? 'final' : year;
-  let newUrl = '/';
-  
-  if (year === 'first' || (branch && branch.toLowerCase() === 'fe')) {
-    newUrl = `/${urlYear}-year-fe-engineering`;
-    if (subject) {
-      newUrl += `/${slugify(subject)}`;
-    } else if (branch && branch.toLowerCase() !== 'fe') {
-      newUrl += `/${slugify(branch)}`;
-    }
-  } else {
-    newUrl = `/${urlYear}-year`;
-    if (branch) {
-      let branchSlug = slugify(branch);
-      if (!branchSlug.endsWith('-engineering') && branchSlug !== 'fe') {
-        branchSlug += '-engineering';
-      }
-      newUrl += `-${branchSlug}`;
-    } else {
-      newUrl += '-engineering';
-    }
-    if (subject) {
-      newUrl += `/${slugify(subject)}`;
-    }
-  }
-  return newUrl;
+// Only cache resolved public names, never a DB connection or another Worker's promise.
+const nameLists = new Map();
+async function catalogNames(field, filter) {
+  const key = JSON.stringify([field, filter]);
+  const hit = nameLists.get(key);
+  if (hit && hit.until > Date.now()) return hit.items;
+  const values = await require('./models/File').distinct(field, { ...filter, contentType: 'regular' });
+  const items = values.filter(Boolean);
+  if (nameLists.size >= 256) nameLists.delete(nameLists.keys().next().value);
+  nameLists.set(key, { items, until: Date.now() + 90000 });
+  return items;
 }
-
-let cachedConfigDoc = null;
-let lastConfigTime = 0;
 
 async function resolveBranchAndSubject(year, branchSlug, subjectSlug) {
-  const File = require('./models/File');
-  const CategoryConfig = require('./models/CategoryConfig');
-
-  let yearsConfig = {};
-  try {
-    if (cachedConfigDoc && (Date.now() - lastConfigTime < 1000 * 60 * 10)) {
-      yearsConfig = cachedConfigDoc.years || {};
-    } else {
-      const doc = await CategoryConfig.findOne({ key: 'years_config' });
-      if (doc) {
-        cachedConfigDoc = doc;
-        lastConfigTime = Date.now();
-        yearsConfig = doc.years || {};
-      }
-    }
-  } catch (err) {
-    console.warn('Could not fetch years_config:', err.message);
+  const filter = { year };
+  if (branchSlug && year !== 'first') {
+    const branches = await catalogNames('branch', filter);
+    const short = branchSlug.replace(/-engineering$/, '');
+    filter.branch = branches.find(b => slugify(b) === branchSlug) ||
+      branches.find(b => slugify(b).replace(/-engineering$/, '') === short);
+    if (!filter.branch) return null;
   }
-
-  let resolvedBranch = null;
-  let resolvedSubject = null;
-
-  // Gather branches for this year
-  let branches = [];
-  if (yearsConfig[year]) {
-    branches = yearsConfig[year].branches || [];
-  }
-  let dbBranches = [];
-  try {
-    if (branches.length === 0 || (branchSlug && !branches.some(b => slugify(b) === branchSlug))) {
-      dbBranches = await File.distinct('branch', { year });
-    }
-  } catch (err) {}
-  const allBranches = [...new Set([...branches, ...dbBranches])].filter(Boolean);
-
-  const matchBranch = (slug, list) => {
-    if (!slug) return null;
-    const clean = slug.toLowerCase().trim();
-    let found = list.find(b => slugify(b) === clean);
-    if (found) return found;
-    found = list.find(b => {
-      const bSlug = slugify(b);
-      const seoSlug = bSlug.endsWith('-engineering') ? bSlug : `${bSlug}-engineering`;
-      return seoSlug === clean;
-    });
-    if (found) return found;
-    const strippedClean = clean.replace(/-engineering$/, '');
-    found = list.find(b => {
-      const bSlug = slugify(b);
-      const strippedB = bSlug.replace(/-engineering$/, '');
-      return strippedB === strippedClean;
-    });
-    return found || null;
-  };
-
-  if (branchSlug) {
-    resolvedBranch = matchBranch(branchSlug, allBranches) || branchSlug;
-  }
-
-  // Gather subjects for this year + branch
-  let subjects = [];
-  if (yearsConfig[year] && yearsConfig[year].subjects) {
-    const yearSub = yearsConfig[year].subjects;
-    if (Array.isArray(yearSub)) {
-      subjects = yearSub;
-    } else if (typeof yearSub === 'object' && resolvedBranch) {
-      const branchSub = yearSub[resolvedBranch];
-      if (Array.isArray(branchSub)) {
-        subjects = branchSub;
-      } else if (typeof branchSub === 'object' && branchSub !== null) {
-        subjects = Object.values(branchSub).flat();
-      }
-    }
-  }
-  let dbSubjects = [];
-  try {
-    const dbSubjectsQuery = { year };
-    if (resolvedBranch && resolvedBranch !== 'FE') dbSubjectsQuery.branch = resolvedBranch;
-    dbSubjects = await File.distinct('subject', dbSubjectsQuery);
-  } catch (err) {}
-  const allSubjects = [...new Set([...subjects, ...dbSubjects])].filter(Boolean);
-
-  if (subjectSlug) {
-    resolvedSubject = allSubjects.find(s => slugify(s) === subjectSlug || slugify(s).toLowerCase() === subjectSlug.toLowerCase()) || subjectSlug;
-  }
-
-  return { resolvedBranch, resolvedSubject };
+  if (!subjectSlug) return { resolvedBranch: filter.branch };
+  const subjects = await catalogNames('subject', filter);
+  const resolvedSubject = subjects.find(s => slugify(s) === subjectSlug.toLowerCase());
+  if (!resolvedSubject) return null;
+  const related = subjects.filter(s => slugify(s) && slugify(s) !== slugify(resolvedSubject))
+    .sort().slice(0, 5).map(s => getSeoUrl(year, filter.branch, s));
+  return { resolvedBranch: filter.branch, resolvedSubject, related };
 }
 
 let cachedSeoDirectory = null;
@@ -965,7 +866,9 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       branchSlug = null; // Bare year page
     }
 
-    const { resolvedBranch, resolvedSubject } = await resolveBranchAndSubject(year, branchSlug, subjectSlug);
+    const route = await resolveBranchAndSubject(year, branchSlug, subjectSlug);
+    if (!route) return res.status(404).send(getStaticFile('404.html'));
+    const { resolvedBranch, resolvedSubject, related } = route;
     console.log('[Catalog] 2. Resolved branch/subject:', resolvedBranch, resolvedSubject);
 
     const formattedYear = year.charAt(0).toUpperCase() + year.slice(1);
@@ -1057,7 +960,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       }
     }
     const html = renderCatalog({
-      materials,
+      materials, related,
       template: getStaticFile('index.html'), files, base, canonicalPath, breadcrumbSchema,
       year, branch: formattedBranch, subject: formattedSubject, getSeoUrl, escapeText
     });

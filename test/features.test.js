@@ -106,7 +106,7 @@ test('Premium AI generation returns the provider text with the configured reques
 });
 
 test('archive pagination has distinct metadata and canonical navigation',async t=>{
-  const rows=Array(61).fill({subject:'Maths',originalName:'SE-2019-Nov-2024-Maths.pdf'});
+  const rows=Array(61).fill({year:'second',branch:'Chemical Engineering',subject:'Maths',originalName:'SE-2019-Nov-2024-Maths.pdf'});
   t.mock.method(File,'find',()=>({sort(){return this;},skip(n){this.n=n;return this;},
     limit(){return this;},lean(){return rows.slice(this.n);}}));
   for(const [params,path] of [[{pattern:'2019'},'/papers/2019'],[{session:'2024'},'/exams/2024']]){
@@ -115,6 +115,7 @@ test('archive pagination has distinct metadata and canonical navigation',async t
     const url='https://sppupyq.live'+path+'?page=2';
     assert.ok(res.html.includes('rel="canonical" href="'+url+'"'));
     assert.match(res.html,/<title>[^<]+Page 2/);
+    assert.ok(res.html.includes('href="/second-year-chemical-engineering/maths"'));
     assert.match(res.html,/name="description" content="[^"]+page 2/);
     assert.ok(res.html.includes('href="'+path+'">← Previous'));
     const schema=JSON.parse(res.html.split('application/ld+json">')[1].split('</script>')[0]);
