@@ -23,4 +23,8 @@ function catalogLinks(files) {
     ...[...sessions].sort().reverse().map(y=>`<a href="/exams/${y}">${y} exams</a>`)
   ].join(' ');
 }
-module.exports={patterns,years,examYear,examSession,catalogLinks};
+const pageSize = 60;
+function archivePath(path, page) {
+  return page > 1 ? path + '?page=' + page : path;
+}
+module.exports={pageSize,archivePath,patterns,years,examYear,examSession,catalogLinks};

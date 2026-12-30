@@ -25,7 +25,7 @@ if (typeof require !== 'undefined' && require.main === module) {
 // Middleware to ensure DB is connected for database-reliant routes
 const fallback = require('./utils/publicFallback');
 const renderCatalog = require('./utils/renderCatalog');
-const { catalogLinks, examYear } = require('./utils/catalog');
+const { catalogLinks, examYear, pageSize, archivePath } = require('./utils/catalog');
 const ensureDbConnected = async (req, res, next) => {
   try {
     await connectDB();
@@ -838,12 +838,21 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     const yearOrder = ['first', 'second', 'third', 'fourth'];
     // Populate Engineering Subject URLs only where actual files exist in DB (with real lastmod from uploadDate)
     const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate pattern originalName').lean();
+    const archiveCounts = new Map();
+    const addArchive = (path, lm) => {
+      const count = (archiveCounts.get(path) || 0) + 1;
+      archiveCounts.set(path, count);
+      addUrl(base + path, '0.8', lm);
+      if (count > pageSize && (count - 1) % pageSize === 0) {
+        addUrl(base + archivePath(path, Math.ceil(count / pageSize)), '0.6');
+      }
+    };
     files.forEach(f => {
       const lm = f.uploadDate ? new Date(f.uploadDate).toISOString().split('T')[0] : null;
       const session = examYear(f);
-      if (session) addUrl(`${base}/exams/${session}`, '0.8', lm);
+      if (session) addArchive('/exams/'+session, lm);
       const pattern = f.pattern || '2024';
-      if (['2019','2024','2025'].includes(pattern)) addUrl(`${base}/papers/${pattern}`, '0.8', lm);
+      if (['2019','2024','2025'].includes(pattern)) addArchive('/papers/'+pattern, lm);
       if (f.year) {
         addUrl(`${base}${getSeoUrl(f.year, null, null)}`, '0.8', lm);
         if (f.year === 'first') {
