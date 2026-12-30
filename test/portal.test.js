@@ -77,3 +77,25 @@ test('concurrent database calls share one connection per Worker request', async 
   assert.equal(connect.mock.callCount(), 2);
   assert.equal(close.mock.callCount(), 2);
 });
+
+test('Google can render public catalogs without crawling payment or download handlers', async t => {
+  const server = require('../server').listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await require('node:events').once(server,'listening');
+  const get = path => fetch('http://127.0.0.1:' + server.address().port + path);
+  const robots = await (await get('/robots.txt')).text();
+  const group = robots.split('User-agent: Googlebot\n')[1].split('\n\n')[0];
+  assert.match(group,/Disallow: \/api\//);
+  assert.match(group,/Disallow: \/admin\//);
+  assert.deepEqual(group.split('\n').filter(line => line.startsWith('Allow: ')),
+    ['Allow: /','Allow: /api/config$', 'Allow: /api/files?year=']);
+  for (const path of ['/api/config','/api/files?year=first']) {
+    assert.equal((await get(path)).headers.get('x-robots-tag'),'noindex');
+  }
+  const fallback = require('../utils/publicFallback').lookup('/sppu-pyq-drive-2024-pattern');
+  assert.doesNotMatch(fallback.body,/\/api\/download\//);
+  assert.match(fallback.body,/href="\/second-year-engineering"/);
+  const html = render([{year:'first',subject:'Math',_id:'123',originalName:'Math.pdf'}],()=>'/math');
+  assert.match(html,/href="\/api\/download\/123" rel="nofollow"/);
+  assert.match(html,/href="\/math"/);
+});

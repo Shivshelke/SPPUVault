@@ -57,7 +57,7 @@ module.exports = function renderCatalog({
       marks(file) && marks(file) + ' marks',
       file.pattern && file.pattern + ' Pattern'].filter(Boolean).map(esc).join(' · ');
     const name = esc(file.originalName || file.subject);
-    const link = file.downloadGate?.enabled ? name : `<a href="/api/download/${esc(file._id)}">${name}</a>`;
+    const link = file.downloadGate?.enabled ? name : `<a href="/api/download/${esc(file._id)}" rel="nofollow">${name}</a>`;
     return `<li>${link} — ${details}</li>`;
   }) : [...links.values()].sort().map(link => `<li>${link}</li>`);
   const parents = breadcrumbSchema.itemListElement.slice(0, -1)

@@ -46,7 +46,7 @@ module.exports = function renderDrive(files, getSeoUrl) {
       const isGated = f.downloadGate && f.downloadGate.enabled && f.downloadGate.type !== 'none';
       const actionBtn = isGated
         ? `<a href="${esc(subjUrl)}" class="btn-dl" title="Unlock &amp; Download PDF">🔓 Open &amp; Download</a>`
-        : `<a href="/api/download/${f._id}" class="btn-dl" download title="Direct Download PDF">⬇ Download PDF</a>`;
+        : `<a href="/api/download/${f._id}" rel="nofollow" class="btn-dl" download title="Direct Download PDF">⬇ Download PDF</a>`;
 
       return `
           <tr class="paper-row">

@@ -58,6 +58,11 @@ const globalLimiter = rateLimit({
   max: 500, // limit each IP to 500 requests per windowMs
   message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
 });
+// Catalog JSON supports rendering but should never become a search result.
+app.get(['/api/config', '/api/files'], (req, res, next) => {
+  res.set('X-Robots-Tag', 'noindex');
+  next();
+});
 app.use('/api', globalLimiter);
 // Webhook must be parsed as raw body for signature verification
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
@@ -511,7 +516,7 @@ async function renderLiveBscProgram(req, res, programSlug, yearSlug, semSlug, su
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a href="/api/view/${f._id}" target="_blank" rel="noopener" class="btn-ghost small" style="flex:1;text-align:center;text-decoration:none;">👁 Preview</a>
-            <a href="/api/download/${f._id}" class="btn-primary small" style="flex:1;text-align:center;text-decoration:none;">⬇ Download</a>
+            <a href="/api/download/${f._id}" rel="nofollow" class="btn-primary small" style="flex:1;text-align:center;text-decoration:none;">⬇ Download</a>
           </div>
         </div>`).join('')
     : '';
@@ -708,7 +713,16 @@ Disallow: /admin/
 Disallow: /api/
 Disallow: /my-purchases.html
 
-# Allow Google and AI search crawlers (repeat Disallow rules since dedicated groups ignore *)
+# Google uses the most specific group. Keep transactions and downloads blocked.
+User-agent: Googlebot
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /my-purchases.html
+Allow: /api/config$
+Allow: /api/files?year=
+
+# Dedicated crawler groups do not inherit the wildcard rules.
 User-agent: GPTBot
 Allow: /
 Disallow: /admin/
@@ -1120,7 +1134,7 @@ app.get('*', ensureDbConnected, async (req, res) => {
                     <td style="padding: 10px 14px;">${session}</td>
                     <td style="padding: 10px 14px; font-family: monospace; font-size: 0.85rem;">${f.originalName || f.subject}</td>
                     <td style="padding: 10px 14px; text-align: center;">
-                      <a href="/api/download/${f._id}" style="color:var(--accent); font-weight:600; text-decoration:none;">⬇ Download PDF</a>
+                      <a href="/api/download/${f._id}" rel="nofollow" style="color:var(--accent); font-weight:600; text-decoration:none;">⬇ Download PDF</a>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -1152,7 +1166,7 @@ app.get('*', ensureDbConnected, async (req, res) => {
             <ul>
               ${deldFiles.map(f => `
                 <li>
-                  <a href="/api/download/${f._id}">${f.originalName || f.subject}</a>
+                  <a href="/api/download/${f._id}" rel="nofollow">${f.originalName || f.subject}</a>
                   <span>Subject: ${f.subject} | Pattern: ${f.pattern || '2024'} | Branch: ${f.branch || 'Computer Engineering'}</span>
                 </li>
               `).join('')}
@@ -1184,7 +1198,7 @@ app.get('*', ensureDbConnected, async (req, res) => {
             <ul>
               ${m2Files.map(f => `
                 <li>
-                  <a href="/api/download/${f._id}">${f.originalName || f.subject}</a>
+                  <a href="/api/download/${f._id}" rel="nofollow">${f.originalName || f.subject}</a>
                   <span>Subject: ${f.subject} | Pattern: 2024 Pattern | First Year (FE)</span>
                 </li>
               `).join('')}

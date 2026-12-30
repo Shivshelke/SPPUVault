@@ -857,7 +857,7 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
                       <td style="padding:8px 10px;">${session}</td>
                       <td style="padding:8px 10px; font-family:monospace; font-size:0.82rem;">${escHtml(f.originalName || f.subject)}</td>
                       <td style="padding:8px 10px; text-align:center;">
-                        <a href="/api/download/${f._id}" style="color:var(--accent); font-weight:600; text-decoration:none; font-size:0.85rem;" download="${escHtml(f.originalName || f.subject + '.pdf')}">⬇ Download</a>
+                        <a href="/api/download/${f._id}" rel="nofollow" style="color:var(--accent); font-weight:600; text-decoration:none; font-size:0.85rem;" download="${escHtml(f.originalName || f.subject + '.pdf')}">⬇ Download</a>
                       </td>
                     </tr>`;
         }).join('')}
@@ -901,8 +901,8 @@ function renderFileGrid(files, gridId) {
       downloadBtn = `<button class="btn-primary file-card-btn" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')" title="Unlock PDF">Unlock</button>`;
     } else {
       downloadBtn = isGdLink
-        ? `<a class="btn-primary file-card-btn" href="/api/download/${f._id}" target="_blank" title="Open PDF in Google Drive">↗ Open</a>`
-        : `<a class="btn-primary file-card-btn" href="/api/download/${f._id}" download="${escHtml(f.originalName || f.subject + '.pdf')}" title="Download PDF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download</a>`;
+        ? `<a class="btn-primary file-card-btn" href="/api/download/${f._id}" rel="nofollow" target="_blank" title="Open PDF in Google Drive">↗ Open</a>`
+        : `<a class="btn-primary file-card-btn" href="/api/download/${f._id}" rel="nofollow" download="${escHtml(f.originalName || f.subject + '.pdf')}" title="Download PDF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Download</a>`;
     }
 
     const previewBtn = `<button type="button" class="btn-ghost file-card-btn" onclick="openPdfPreview('${f._id}', '${escHtml(f.originalName || f.subject)}', '${escHtml(f.subject)}', '${escHtml(f.pattern || '2024')}')" title="Instant PDF Preview">
@@ -1409,8 +1409,8 @@ async function openPremiumModal(type) {
           downloadAction = `<button class="modal-list-btn" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')">Unlock</button>`;
         } else {
           downloadAction = isGdLink
-            ? `<a href="/api/download/${f._id}" target="_blank" class="modal-list-btn" style="text-decoration:none;">↗ Open Link</a>`
-            : `<a href="/api/download/${f._id}" class="modal-list-btn" style="text-decoration:none;">↓ Download</a>`;
+            ? `<a href="/api/download/${f._id}" rel="nofollow" target="_blank" class="modal-list-btn" style="text-decoration:none;">↗ Open Link</a>`
+            : `<a href="/api/download/${f._id}" rel="nofollow" class="modal-list-btn" style="text-decoration:none;">↓ Download</a>`;
         }
 
         const actionBtn = isPremiumUser
