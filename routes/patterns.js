@@ -1,5 +1,5 @@
 const File = require('../models/File');
-const { getSeoUrl, years, examYear, pageSize, archivePath } = require('../utils/catalog');
+const { getSeoUrl, years, examYear, examSession, pageSize, archivePath } = require('../utils/catalog');
 const escape = value => String(value || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 module.exports = async function patterns(req,res) {
@@ -37,13 +37,18 @@ module.exports = async function patterns(req,res) {
       ? 'Exam year is taken from the month and year in the filename. The syllabus pattern is shown separately.'
       : 'Resources are grouped by syllabus pattern. An exam held in 2025 can follow the 2024 syllabus.';
     const links=files.map(file=>{
+      const sitting = examSession(file);
+      const kind = (file.originalName || '').match(/[-_ ](in|end)[-_ ]?sem(?:ester)?(?:\.pdf)?$/i);
+      const detail = sitting && file.subject
+        ? [file.originalName.slice(0,2), sitting, kind && (kind[1].toLowerCase()==='in'?'Insem':'Endsem')].filter(Boolean).join(' · ')
+        : file.originalName;
       const locked=file.downloadGate?.enabled && file.downloadGate.type!=='none';
       const url=locked?'/?q='+encodeURIComponent(file.subject):'/api/view/'+file._id;
       const branch = escape(file.branch || file.year);
       const subjectPath = file.subject && (file.year === 'first' || file.branch) &&
         getSeoUrl(file.year, file.branch, file.subject);
       const source = subjectPath ? `<a style="color:inherit;text-decoration:none" href="${subjectPath}" aria-label="${escape(file.subject)} — ${branch}">${branch}</a>` : branch;
-      return `<li><a href="${url}">${escape(file.subject)} — ${escape(file.originalName)}</a> · ${source} · ${escape(file.pattern || pattern || '2024')} pattern</li>`;
+      return `<li><a href="${url}">${escape(file.subject)} — ${escape(detail)}</a> · ${source} · ${escape(file.pattern || pattern || '2024')} pattern</li>`;
     }).join('');
     let alternative='';
     if (!files.length && pattern && page===1) {

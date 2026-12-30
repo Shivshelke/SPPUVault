@@ -969,7 +969,7 @@ a:hover {
   flex-wrap: wrap;
 }
 
-.file-list-header input {
+#branchFilter, .file-list-header input {
   padding: 8px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1498,6 +1498,7 @@ a:hover {
 
 /* ── PDF IN-APP PREVIEW MODAL ── */
 .pdf-preview-modal {
+  max-width: 980px;
   width: min(94vw, 980px);
   height: min(88vh, 840px);
   display: flex;
@@ -3321,3 +3322,18 @@ body:has(.chat-widget.open) #scrollTopBtn {
 .file-card-actions [data-save] {grid-column:1/-1;grid-row:2}
 .file-card {content-visibility:auto;contain-intrinsic-size:auto 245px}
 @media(max-width:600px){.file-card-actions .file-card-btn,.quick-tag-chip{min-height:44px!important}.file-card-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.year-links { margin: 12px auto; }
+.year-links a { text-decoration: none; }
+#branchFilter { margin-bottom: 12px; max-width: 100%; }
+#fileStep, #subjectStep { scroll-margin-top: 80px; }
+.pdf-preview-info > div { min-width: 0; }
+.pdf-preview-title { max-width: 100%; }
+@media (max-width: 768px) {
+  #chatWidget .chat-launcher-pill, .search-kbd { display: none; }
+  .pdf-preview-header { flex-direction: column; align-items: stretch; padding: 10px; }
+  .pdf-preview-actions { justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+  .pdf-preview-actions > * { padding-inline: 8px; }
+  .year-links { max-width: 300px; }
+  .year-links .quick-tag-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; }
+}

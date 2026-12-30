@@ -317,10 +317,7 @@ router.get('/files', async (req, res) => {
 
     if (search) {
       if (typeof search !== 'string' || search.length > 100) return res.sendStatus(400);
-      const r = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      query.$and = [
-        { $or: [{ originalName: r }, { subject: r }, { branch: r }] }
-      ];
+      query.$and = require('../utils/paperSearch')(search);
       if (pattern) {
         if (pattern === '2024') {
           query.$and.push({ $or: [{ pattern: '2024' }, { pattern: { $exists: false } }] });

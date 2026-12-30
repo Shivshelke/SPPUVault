@@ -122,3 +122,15 @@ test('archive pagination has distinct metadata and canonical navigation',async t
     assert.equal(schema.breadcrumb.itemListElement[2].item,url);
   }
 });
+
+test('student search expands common names and scopes year searches',()=>{
+  const search=require('../utils/paperSearch');
+  const regex=q=>search(q).at(-1).$or[1].subject;
+  for(const [term,title] of Object.entries({DSA:'Data Structures and Algorithms',dbms:'Data Base Management Systems',oop:'Object-Oriented Programming',toc:'Theory of Computation',cn:'Computer Networks',M1:'Engineering Mathematics I',M2:'Mathematics-II',M3:'Maths 3'})){
+    assert.match(title,regex(term));
+  }
+  assert.doesNotMatch('Mathematics III',regex('M1'));
+  assert.deepEqual(search('SE Computer')[0],{year:'second'});
+  assert.match('Computer Engineering',search('SE Computer')[1].$or[2].branch);
+  assert.doesNotMatch('Maths',regex('.*'));
+});

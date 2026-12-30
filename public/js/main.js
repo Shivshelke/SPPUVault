@@ -457,6 +457,9 @@ async function handleUrlRouting() {
         const pattern = matches.find(f => f.pattern === '2024')?.pattern ||
           matches[0]?.pattern || (location.pathname === initialPath && initialCatalog?.dataset.pattern) || '';
         await selectSubject(subject, pattern);
+        if (location.pathname === '/' + path) {
+          document.getElementById('fileStep').scrollIntoView({behavior:'instant',block:'start'});
+        }
       }
     }
   } catch (e) {
@@ -493,7 +496,17 @@ function populateKeywords() {
 }
 
 // ── Year selection ────────────────────────────────────────────────────────────
+function filterBranches(value) {
+  const term = value.trim().toLowerCase();
+  for (const tag of document.querySelectorAll('#branchGrid .tag')) {
+    const name = tag.textContent.toLowerCase();
+    const initials = name.split(/[^a-z0-9]+/).map(word => word[0]).join('');
+    tag.style.display = name.includes(term) || initials.startsWith(term) ? '' : 'none';
+  }
+}
+
 async function selectYear(year) {
+  document.getElementById('branchFilter').value = '';
   currentYear = year;
   currentBranch = null;
 
@@ -587,6 +600,7 @@ async function selectYear(year) {
 
   // Scroll after layout & DOM tags are rendered (reliable across Safari/Chrome/mobile)
   setTimeout(() => {
+    if (document.getElementById('fileStep').style.display === 'block') return;
     const top = panel.getBoundingClientRect().top + window.scrollY - 80;
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }, 80);
@@ -618,6 +632,7 @@ async function selectBranch(branch, yearData) {
 
   // Smoothly scroll to the subject section so the student doesn't have to scroll past branches manually
   setTimeout(() => {
+    if (document.getElementById('fileStep').style.display === 'block') return;
     subjectStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 60);
 
@@ -886,6 +901,13 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
 }
 
 // ── Render file cards ──────────────────────────────────────────────────────────
+function examDetails(name, branch) {
+  const exam = name.match(/^(FE|SE|TE|BE)[-_ ](?:2019|2024|2025)[-_ ](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[-_ ](20\d{2})[-_ ]/i);
+  const type = name.match(/(?:^|[-_ ])(in|end)[-_ ]?sem(?:ester)?(?:\.pdf)?$/i);
+  return exam && [exam[1], branch, exam[2]+' '+exam[3],
+    type && (type[1].toLowerCase()==='end' ? 'Endsem' : 'Insem')].filter(Boolean).join(' · ');
+}
+
 function renderFileGrid(files, gridId) {
   const grid = document.getElementById(gridId);
   if (!files.length) {
@@ -905,6 +927,8 @@ function renderFileGrid(files, gridId) {
 
   window.paperLibrary?.index(files);
   grid.innerHTML = files.map((f, i) => {
+    const name = f.originalName || '';
+    const session = examDetails(name, f.branch);
     const isGdLink = f.publicId && f.publicId.startsWith('google-drive');
     let downloadBtn;
     if (f.downloadGate && f.downloadGate.enabled && f.downloadGate.type !== 'none') {
@@ -957,13 +981,13 @@ function renderFileGrid(files, gridId) {
         </div>
 
         <div class="file-card-content" onclick="openPdfPreview('${f._id}', '${escHtml(f.originalName || f.subject)}', '${escHtml(f.subject)}', '${escHtml(f.pattern || '2024')}')" title="Click to Preview PDF">
-          <div class="file-name" title="${escHtml(f.originalName)}">${escHtml(f.originalName)}</div>
+          <div class="file-name" title="${escHtml(name)}">${escHtml(session && f.subject ? f.subject : name)}</div>
           <div class="file-meta">
-            <span>${escHtml(f.subject)}</span>
+            <span>${escHtml(session || f.subject)}</span>
             <span class="file-meta-dot">•</span>
             <span>${formatSize(f.size)}</span>
             <span class="file-meta-dot">•</span>
-            <span>${formatDate(f.uploadDate)}</span>
+            <span>Uploaded ${formatDate(f.uploadDate)}</span>
           </div>
         </div>
 
@@ -1094,11 +1118,17 @@ window.showSuggestions = function (q) {
   const qLower = q.toLowerCase();
   let matches = allKeywords.filter(k => k.toLowerCase().includes(qLower));
 
+  const expanded = new Map([
+    ['dsa','Data Structures'], ['dbms','Database Management'], ['cn','Computer Networks'],
+    ['oop','Object Oriented Programming'], ['toc','Theory of Computation'],
+    ['m1','Engineering Mathematics I'], ['m2','Engineering Mathematics II'], ['m3','Engineering Mathematics III']
+  ]).get(qLower.trim());
+  if (expanded) matches = [q.trim(), ...matches.filter(m => m.toLowerCase() !== qLower)];
   if (matches.length === 0) { dropdown.style.display = 'none'; return; }
 
   dropdown.innerHTML = matches.slice(0, 8).map(m => {
     const safeJs = escHtml(m).replace(/'/g, "\\'");
-    return `<div class="suggestion-item" onclick="selectSuggestion('${safeJs}')">${escHtml(m)}</div>`;
+    return `<div class="suggestion-item" onclick="selectSuggestion('${safeJs}')">${escHtml(expanded && m === q.trim() ? m + " — " + expanded : m)}</div>`;
   }).join('');
   dropdown.style.display = 'block';
 };
@@ -1927,10 +1957,11 @@ function openPdfPreview(id, name, subject, pattern) {
   if (!modal) return;
 
   const titleEl = document.getElementById('pdfPreviewTitle');
-  if (titleEl) titleEl.textContent = name || subject || 'Document Preview';
+  const session = examDetails(name || '');
+  if (titleEl) titleEl.textContent = (session && subject) || name || subject || 'Document Preview';
 
   const metaEl = document.getElementById('pdfPreviewMeta');
-  if (metaEl) metaEl.textContent = `${subject || 'SPPU Engineering'} · ${pattern ? pattern + ' Pattern' : 'Verified PYQ'}`;
+  if (metaEl) metaEl.textContent = `${session || subject || 'SPPU Engineering'} · ${pattern ? pattern + ' Pattern' : 'Verified PYQ'}`;
 
   const dlBtn = document.getElementById('pdfPreviewDownloadBtn');
   if (dlBtn) dlBtn.href = `/api/download/${id}`;
@@ -2373,6 +2404,7 @@ async function selectBscYear(yearKey, branch) {
   }
 
   const isRegular = yearKey === 'bsc_regular';
+  document.getElementById('branchFilter').value = '';
   const branchStep = document.getElementById('branchStep');
   const branchHint = branchStep ? branchStep.querySelector('.step-hint') : null;
   if (branchHint) branchHint.textContent = isRegular ? 'Choose your Major / Subject Group' : 'Choose your branch';
@@ -2401,6 +2433,7 @@ async function selectBscYear(yearKey, branch) {
   }
 
   setTimeout(() => {
+    if (document.getElementById('fileStep').style.display === 'block') return;
     const top = panel.getBoundingClientRect().top + window.scrollY - 80;
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }, 80);
@@ -2454,6 +2487,7 @@ function selectBscMajor(major) {
   subjectStep.style.display = 'block';
   document.getElementById('fileStep').style.display = 'none';
   setTimeout(() => {
+    if (document.getElementById('fileStep').style.display === 'block') return;
     subjectStep.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 60);
 

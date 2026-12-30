@@ -156,7 +156,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="/css/style.css?v=23.0" />
+  <link rel="stylesheet" href="/css/style.css?v=23.1" />
   <link rel="preload" href="/fonts/Lexend-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/fonts/Fredoka-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -171,7 +171,7 @@
     <div class="nav-brand">
       <img src="/logo-icon.png" alt="SPPUVault" class="nav-logo-img" width="30" height="30">
       <span>SPPUVault</span>
-      <span class="brand-badge">2024</span>
+      <span class="brand-badge">2019 &amp; 2024</span>
     </div>
     <div class="nav-links" id="navLinks">
       <a href="#years" onclick="closeMobileMenu()">Browse</a>
@@ -208,7 +208,7 @@
         <div class="search-icon-wrap" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </div>
-        <input id="globalSearch" type="text" placeholder="Search papers, subjects, branches…" autocomplete="off"
+        <input id="globalSearch" type="text" placeholder="Search papers…" autocomplete="off"
           aria-label="Search SPPU engineering papers, subjects, or branches"
           oninput="showSuggestions(this.value)" onfocus="showSuggestions(this.value)"
           onblur="setTimeout(()=>hideSuggestions(), 200)" />
@@ -217,6 +217,14 @@
         <div id="searchSuggestions" class="suggestions-dropdown" style="display:none;"></div>
       </div>
       
+      <div class="quick-tags-wrap year-links" aria-label="Engineering year and syllabus">
+        <button class="quick-tag-chip" onclick="onYearCardClick('first')">FE</button>
+        <button class="quick-tag-chip" onclick="onYearCardClick('second')">SE</button>
+        <button class="quick-tag-chip" onclick="onYearCardClick('third')">TE</button>
+        <button class="quick-tag-chip" onclick="onYearCardClick('fourth')">BE</button>
+        <a class="quick-tag-chip" href="/papers/2019">2019 Pattern</a>
+        <a class="quick-tag-chip" href="/papers/2024">2024 Pattern</a>
+      </div>
       <div class="study-links"><a href="/study">★ Saved &amp; recent papers</a><a href="/study#practice">Practice &amp; analysis →</a></div>
       <div class="quick-tags-wrap">
         <span class="quick-tags-label">Popular:</span>
@@ -424,6 +432,7 @@
       <!-- Branch selection -->
       <div id="branchStep">
         <p class="step-hint">Choose your branch</p>
+        <input id="branchFilter" type="search" placeholder="Find your branch…" aria-label="Filter branches" oninput="filterBranches(this.value)">
         <div class="tag-grid" id="branchGrid"></div>
       </div>
 
