@@ -51,4 +51,4 @@ async function serve(req, res, file, download) {
   res.set('Content-Disposition',(download?'attachment':'inline')+'; filename="'+name+'.pdf"');
   await pipeline(Readable.fromWeb(response.body),res);
 }
-module.exports = { upload, serve, request };
+module.exports = { upload, serve };
