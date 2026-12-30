@@ -156,7 +156,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="/css/style.css?v=23.1" />
+  <link rel="stylesheet" href="/css/style.css?v=23.2" />
   <link rel="preload" href="/fonts/Lexend-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/fonts/Fredoka-Variable.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -256,7 +256,7 @@
       </div>
 
     </div>
-    <div class="study-links" aria-label="Browse by syllabus or exam year"><!-- catalog-links --></div>
+    <div class="study-links" aria-label="Browse by exam year"><!-- catalog-links --></div>
     <div class="hero-stats" id="heroStats">
       <div class="stat"><span class="stat-num" id="statTotal"><span class="skeleton" style="display:inline-block; width:50px; height:24px; border-radius:6px; vertical-align:middle;"></span></span><span
           class="stat-label">Papers</span></div>
@@ -322,21 +322,10 @@
       <div class="section-header">
         <span class="section-eyebrow">Engineering Curriculum</span>
         <h2>Browse by Year <span class="pattern-badge">2019 &amp; 2024 Pattern</span></h2>
-        <p>Select your year to explore branches and subjects:
-          <a href="/first-year-fe-engineering" onclick="event.preventDefault(); onYearCardClick('first');"
-            style="margin-right: 12px; text-decoration: underline; color: var(--accent); font-weight: 500;">SPPU FE PYQ 2019 &amp; 2024 Pattern</a>
-          <a href="/second-year-engineering" onclick="event.preventDefault(); onYearCardClick('second');"
-            style="margin-right: 12px; text-decoration: underline; color: var(--accent); font-weight: 500;">SPPU SE PYQ 2019 &amp; 2024 Pattern</a>
-          <a href="/third-year-engineering" onclick="event.preventDefault(); onYearCardClick('third');"
-            style="margin-right: 12px; text-decoration: underline; color: var(--accent); font-weight: 500;">SPPU TE PYQ 2019 &amp; 2024 Pattern</a>
-          <a href="/final-year-engineering" onclick="event.preventDefault(); onYearCardClick('fourth');"
-            style="margin-right: 12px; text-decoration: underline; color: var(--accent); font-weight: 500;">SPPU BE PYQ 2019 &amp; 2024 Pattern</a>
-          <a href="/sppu-pyq-drive-2024-pattern"
-            style="text-decoration: underline; color: var(--accent); font-weight: 600;">SPPU PYQ 2024 Pattern Drive</a>
-        </p>
+        <p>Select your year to explore branches and subjects.</p>
       </div>
       <div class="year-grid">
-        <div class="year-card" onclick="onYearCardClick('first')">
+        <a class="year-card" href="/first-year-fe-engineering" onclick="if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); onYearCardClick('first'); }">
           <div class="year-card-top">
             <span class="year-icon">FE</span>
             <span class="year-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
@@ -346,8 +335,8 @@
           <div class="year-count" id="count-first"><span class="skeleton"
               style="display:inline-block; width:55px; height:12px; border-radius:4px; margin-bottom:-2px;"></span>
           </div>
-        </div>
-        <div class="year-card" onclick="onYearCardClick('second')">
+        </a>
+        <a class="year-card" href="/second-year-engineering" onclick="if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); onYearCardClick('second'); }">
           <div class="year-card-top">
             <span class="year-icon">SE</span>
             <span class="year-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
@@ -357,8 +346,8 @@
           <div class="year-count" id="count-second"><span class="skeleton"
               style="display:inline-block; width:55px; height:12px; border-radius:4px; margin-bottom:-2px;"></span>
           </div>
-        </div>
-        <div class="year-card" onclick="onYearCardClick('third')">
+        </a>
+        <a class="year-card" href="/third-year-engineering" onclick="if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); onYearCardClick('third'); }">
           <div class="year-card-top">
             <span class="year-icon">TE</span>
             <span class="year-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
@@ -368,8 +357,8 @@
           <div class="year-count" id="count-third"><span class="skeleton"
               style="display:inline-block; width:55px; height:12px; border-radius:4px; margin-bottom:-2px;"></span>
           </div>
-        </div>
-        <div class="year-card" onclick="onYearCardClick('fourth')">
+        </a>
+        <a class="year-card" href="/final-year-engineering" onclick="if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); onYearCardClick('fourth'); }">
           <div class="year-card-top">
             <span class="year-icon">BE</span>
             <span class="year-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
@@ -379,7 +368,7 @@
           <div class="year-count" id="count-fourth"><span class="skeleton"
               style="display:inline-block; width:55px; height:12px; border-radius:4px; margin-bottom:-2px;"></span>
           </div>
-        </div>
+        </a>
       </div>
       </div>
 
@@ -905,18 +894,6 @@
           Us</a>
         <a href="/student-login"
           style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">Student Portal Login</a>
-        <a href="/first-year-fe-engineering"
-          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">FE Engineering Question
-          Papers</a>
-        <a href="/second-year-engineering"
-          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">SE Engineering Question
-          Papers</a>
-        <a href="/third-year-engineering"
-          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">TE Engineering Question
-          Papers</a>
-        <a href="/final-year-engineering"
-          style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">BE Engineering Question
-          Papers</a>
         <a href="/articles"
           style="color: var(--accent); font-weight: 600; text-decoration: none; font-size: 0.9rem;">SPPU Study Guides &amp; Passing Rules</a>
         <a href="/guides/sppu-2024-2025-pattern-passing-rules"
@@ -1377,7 +1354,7 @@
   </div>
 
   <script defer src="/js/library.js"></script>
-  <script src="/js/main.js?v=24.7" defer></script>
+  <script src="/js/main.js?v=24.8" defer></script>
   <script defer src="/js/ads.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

@@ -134,3 +134,20 @@ test('student search expands common names and scopes year searches',()=>{
   assert.match('Computer Engineering',search('SE Computer')[1].$or[2].branch);
   assert.doesNotMatch('Maths',regex('.*'));
 });
+
+test('reviewed subject spellings share URLs only within their course',()=>{
+  const {getSeoUrl}=require('../utils/catalog');
+  const {subjectFilter}=require('../utils/subjects');
+  const a='Fundamentals Of Data Structure (210242)';
+  const b='Fundamentals Of Data Structures (210242)';
+  const course=['second','Computer Engineering'];
+  assert.equal(getSeoUrl(...course,a),getSeoUrl(...course,b));
+  assert.deepEqual(subjectFilter(...course,b).$in,[b,a]);
+  assert.notEqual(getSeoUrl('second','IT',a),getSeoUrl('second','IT',b));
+  for(const [year,branch,primary,...aliases] of require('../utils/subjectAliases.json')){
+    for(const alias of aliases){
+      assert.equal(getSeoUrl(year,branch,alias),getSeoUrl(year,branch,primary));
+      assert.equal(alias.match(/\(\w+\)$/)[0],primary.match(/\(\w+\)$/)[0]);
+    }
+  }
+});

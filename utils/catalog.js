@@ -1,3 +1,4 @@
+const { primary } = require('./subjects');
 function slugify(text) {
   if (!text) return '';
   return text
@@ -9,6 +10,7 @@ function slugify(text) {
 }
 
 function getSeoUrl(year, branch, subject) {
+  if (subject) subject = primary(year, branch, subject);
   const urlYear = year === 'fourth' ? 'final' : year;
   let newUrl = '/';
 
@@ -49,7 +51,7 @@ function examSession(file) {
 function examYear(file) {
   return session.exec(file.originalName || '')?.[2];
 }
-function catalogLinks(files) {
+function catalogLinks(files, includePatterns = true) {
   const tags = new Set(), sessions = new Set();
   for (const file of files) {
     if (!years.includes(file.year)) continue;
@@ -58,7 +60,7 @@ function catalogLinks(files) {
     if (date) sessions.add(date);
   }
   return [
-    ...patterns.filter(p=>tags.has(p)).map(p=>`<a href="/papers/${p}">${p} pattern</a>`),
+    ...patterns.filter(p=>includePatterns && tags.has(p)).map(p=>`<a href="/papers/${p}">${p} pattern</a>`),
     ...[...sessions].sort().reverse().map(y=>`<a href="/exams/${y}">${y} exams</a>`)
   ].join(' ');
 }

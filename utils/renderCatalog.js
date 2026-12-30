@@ -14,7 +14,7 @@ module.exports = function renderCatalog({
     /^micro\s*•/i.test(f.originalName || '');
   const papers = files.filter(f => !isRevision(f));
   const notes = files.length - papers.length;
-  const title = [label, papers.length ? 'SPPU PYQ' : 'SPPU revision notes', syllabus].filter(Boolean).join(' | ');
+  const title = [!subject && (!branch || branch === 'FE') ? label + ' Engineering Question Papers' : label, papers.length ? 'SPPU PYQ' : 'SPPU revision notes', syllabus].filter(Boolean).join(' | ');
   const count = [
     papers.length && papers.length + (papers.length === 1 ? ' exam paper' : ' exam papers'),
     notes && notes + (notes === 1 ? ' revision resource' : ' revision resources')
@@ -44,7 +44,7 @@ module.exports = function renderCatalog({
       { '@type': 'CollectionPage', url, name: title, description: searchDescription, about: label,
         ...(subject && { mainEntity: { '@type': 'ItemList', numberOfItems: files.length,
           itemListElement: files.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.originalName || subject })) } }),
-        ...(related.length && { relatedLink: related.map(path => base + path) }),
+        ...(related.length && { relatedLink: related.map(({path}) => base + path) }),
         isPartOf: { '@id': base + '/#website' } },
       { '@type': 'FAQPage', '@id': url + '#faq', mainEntity: faq.map(([name, text]) => ({
         '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text }
@@ -73,11 +73,14 @@ module.exports = function renderCatalog({
   const resources = materials.length ? `<details><summary>Study materials for ${esc(course)}</summary><ul>
     ${materials.map(p => `<li><a href="/product?id=${encodeURIComponent(p.slug || p._id)}">${esc(p.title)}</a></li>`).join('')}
   </ul></details>` : '';
+  const siblings = related.length ? `<details><summary>Related subjects in ${esc(course)}</summary><ul>
+    ${related.map(({name,path}) => `<li><a href="${esc(path)}">${esc(name)}</a></li>`).join('')}
+  </ul></details>` : '';
   const content = `<div id="seo-crawler-content" class="container" style="max-width:800px;line-height:1.8" data-pattern="${codes.length === 1 ? codes[0] : ''}">
     <nav aria-label="Breadcrumb">${parents} / ${esc(subject || course)}</nav>
     <h2 style="font-size:2rem;margin-bottom:1rem;color:var(--accent)">${esc(label)}</h2>
     <p>${esc(description)}</p>
-    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>${resources}
+    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>${resources}${siblings}
   </div>`;
   const meta = {
     title, description: searchDescription, 'og:title': title, 'twitter:title': title,

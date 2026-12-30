@@ -1,3 +1,4 @@
+const { primary, subjectFilter } = require('./utils/subjects');
 /**
  * SPPUVault — Main Server (MongoDB + Cloudinary)
  */
@@ -131,10 +132,13 @@ async function resolveBranchAndSubject(year, branchSlug, subjectSlug) {
   }
   if (!subjectSlug) return { resolvedBranch: filter.branch };
   const subjects = await catalogNames('subject', filter);
-  const resolvedSubject = subjects.find(s => slugify(s) === subjectSlug.toLowerCase());
+  const matched = subjects.find(s => slugify(s) === subjectSlug.toLowerCase());
+  const canonicalNames = [...new Set(subjects.map(s => primary(year, filter.branch, s)))];
+  const resolvedSubject = matched ? primary(year, filter.branch, matched)
+    : canonicalNames.find(s => slugify(s) === subjectSlug.toLowerCase());
   if (!resolvedSubject) return null;
-  const related = subjects.filter(s => slugify(s) && slugify(s) !== slugify(resolvedSubject))
-    .sort().slice(0, 5).map(s => getSeoUrl(year, filter.branch, s));
+  const related = canonicalNames.filter(s => slugify(s) && slugify(s) !== slugify(resolvedSubject))
+    .sort().slice(0, 5).map(name => ({name, path: getSeoUrl(year, filter.branch, name)}));
   return { resolvedBranch: filter.branch, resolvedSubject, related };
 }
 
@@ -179,7 +183,7 @@ async function generateSeoDirectory() {
     const yearOrder = ['first', 'second', 'third', 'fourth'];
     yearOrder.forEach(yearKey => {
       const yearVal = grouped[yearKey];
-      if (!yearVal) return;
+      if (!yearVal || yearKey === 'first') return; // FE already has a year card and no branch choices.
 
       directoryHtml += `
     <div style="background: rgba(255, 255, 255, 0.01); border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 16px; padding: 1.8rem; backdrop-filter: blur(10px); display: flex; flex-direction: column;" class="directory-card">
@@ -264,7 +268,7 @@ app.get('/', ensureDbConnected, async (req, res) => {
           {$project:{year:'$_id.year',pattern:'$_id.pattern',originalName:1,count:1}}
         ])
       ]);
-      html = html.replace('<!-- catalog-links -->', catalogLinks(allFiles));
+      html = html.replace('<!-- catalog-links -->', catalogLinks(allFiles, false));
       const counts = { first: 0, second: 0, third: 0, fourth: 0 };
       allFiles.forEach(f => {
         if (counts[f.year] !== undefined) counts[f.year]+=f.count;
@@ -830,7 +834,7 @@ app.get('/second-year-aiml-engineering/data-structures-algoriths', (req, res) =>
   return res.redirect(301, '/second-year-aiml-engineering/data-structures-algorithms');
 });
 app.get(['/sppu-2025-pattern','/sppu-pyq-2025-pattern','/sppu-question-paper-2025-pattern'], (req,res)=>res.redirect(302,'/papers/2025'));
-app.get(['/sppu-question-paper-2019-pattern','/sppu-pyq-2019-pattern'], (req,res)=>res.redirect(302,'/papers/2019'));
+app.get(['/sppu-question-paper-2019-pattern','/sppu-pyq-2019-pattern'], (req,res)=>res.redirect(301,'/papers/2019'));
 app.get('/deld', (req, res) => {
   return res.redirect(301, '/second-year-computer-engineering/digital-electronics-and-logic-design');
 });
@@ -935,7 +939,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         query.branch = new RegExp(`^${formattedBranch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
       }
       if (subjectSlug && formattedSubject) {
-        query.subject = new RegExp(`^${formattedSubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+        query.subject = subjectFilter(year, formattedBranch, formattedSubject);
       }
 
       const fields = subjectSlug ? 'branch subject subjectCode pattern session originalName examType downloadGate.enabled' : 'branch subject pattern originalName';
@@ -959,6 +963,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         console.warn('Related materials unavailable', err.message);
       }
     }
+    for (const file of files) file.subject = primary(year, file.branch, file.subject);
     const html = renderCatalog({
       materials, related,
       template: getStaticFile('index.html'), files, base, canonicalPath, breadcrumbSchema,

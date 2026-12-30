@@ -706,7 +706,7 @@ a:hover {
 /* Hero Stats Bar */
 .hero-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1px 1fr 1px 1fr;
   max-width: 600px;
   margin: 0 auto;
   border: 1px solid var(--border);
@@ -2526,7 +2526,7 @@ body:has(.chat-widget.open) #scrollTopBtn {
   }
 
   .hero-stats {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr 1px 1fr 1px 1fr;
     padding: 14px 16px;
   }
 
@@ -3337,3 +3337,5 @@ body:has(.chat-widget.open) #scrollTopBtn {
   .year-links { max-width: 300px; }
   .year-links .quick-tag-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; }
 }
+
+a.year-card { text-decoration: none; color: inherit; }

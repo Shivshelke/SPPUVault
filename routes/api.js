@@ -1,3 +1,4 @@
+const { primary, subjectFilter } = require('../utils/subjects');
 /**
  * routes/api.js — MongoDB + Cloudinary version
  */
@@ -312,7 +313,7 @@ router.get('/files', async (req, res) => {
     const query = { contentType: 'regular' };
     if (year) query.year = year;
     if (branch) query.branch = new RegExp(`^${branch.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-    if (subject) query.subject = new RegExp(`^${subject.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    if (subject) query.subject = subjectFilter(year, branch?.trim(), subject.trim());
     if (semester) query.semester = semester;
 
     if (search) {
@@ -350,7 +351,11 @@ router.get('/files', async (req, res) => {
       const label = metrics.cleanQuery(search);
       if (label) await metrics.record('miss', label);
     }
-    res.json(files);
+    res.json(files.map(file => {
+      const name = primary(file.year, file.branch, file.subject);
+      if (name === file.subject) return file;
+      return { ...(file.toJSON ? file.toJSON() : file), subject: name };
+    }));
   } catch (error) {
     console.error("[Files API Error]:", error);
     res.status(500).json({ error: "Failed to retrieve files. The database might be warming up, please try again." });

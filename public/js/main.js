@@ -851,7 +851,7 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
     // Render Year x Month table if DSA is selected
     const dsaArea = document.getElementById('dsaTableArea');
     if (dsaArea) {
-      if (/data\s*structures?|dsa/i.test(subject) && files.length > 0) {
+      if (/\bdsa\b|data\s*structures?\s*(?:and|&)?\s*algorithms?\b/i.test(subject) && files.length > 0 && !files.some(f => f.downloadGate?.enabled)) {
         dsaArea.innerHTML = `
           <div style="background: var(--surface-glass); border: 1px solid var(--glass-border); border-radius: 12px; padding: 1.2rem; margin-bottom: 1.5rem; backdrop-filter: var(--blur);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.8rem; flex-wrap:wrap; gap:0.5rem;">
