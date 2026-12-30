@@ -180,20 +180,27 @@
     }
 
       const bSlugMap = { 'FY B.Sc. CS': 'fy', 'SY B.Sc. CS': 'sy', 'TY B.Sc. CS': 'ty' };
-      const semSlugMap = { 'FY B.Sc. CS': 'sem-1', 'SY B.Sc. CS': 'sem-3', 'TY B.Sc. CS': 'sem-5' };
+      const originalBcsPath = location.pathname;
+      const originalBcsTitle = document.title;
+      const originalBcsHeading = document.getElementById('bcsPageHeading').innerHTML;
+      function syncBcsHead() {
+        const original = location.pathname === originalBcsPath;
+        const label = [currentBcsSubject, currentBcsBranch].filter(Boolean).join(' — ');
+        document.title = original ? originalBcsTitle : `${label} Question Papers (2024 Pattern) | SPPUVault`;
+        document.querySelector('link[rel="canonical"]').href = 'https://sppupyq.live' + location.pathname;
+        document.getElementById('bcsPageHeading').innerHTML = original ? originalBcsHeading :
+          `SPPU ${esc(currentBcsSubject || currentBcsBranch)} <span class="accent">Question Papers</span>`;
+        document.getElementById('bscSsrContext').hidden = !original;
+      }
 
-      function updateBcsUrl(push) {
-        const ySlug = bSlugMap[currentBcsBranch] || 'fy';
-        const semSlug = semSlugMap[currentBcsBranch] || 'sem-1';
-        const sSlug = currentBcsSubject ? slugify(currentBcsSubject) : '';
-        const nextPath = sSlug
-          ? `/bsc/computer-science/${ySlug}/${semSlug}/${sSlug}`
-          : `/bsc/computer-science/${ySlug}/${semSlug}`;
-        if (push && window.location.pathname !== nextPath) {
-          history.pushState({ branch: currentBcsBranch, subject: currentBcsSubject }, '', nextPath);
-        }
-        const titleLabel = [currentBcsSubject, currentBcsBranch].filter(Boolean).join(' — ');
-        document.title = `${titleLabel} Question Papers (2024 Pattern) | SPPUVault`;
+      function updateBcsUrl() {
+        const year = bSlugMap[currentBcsBranch];
+        const file = bcsAllFiles.find(f => f.branch === currentBcsBranch && f.subject === currentBcsSubject);
+        const term = file && /^[1-6]$/.test(file.semester) ? 'sem-' + file.semester : 'any';
+        const nextPath = `/bsc/computer-science/${year}` +
+          (file ? `/${term}/${slugify(file.subject)}` : '');
+        if (location.pathname !== nextPath) history.pushState(null, '', nextPath);
+        syncBcsHead();
       }
 
       function applyBcsUrlFromLocation() {
@@ -248,6 +255,7 @@
       document.getElementById('cnt-sy').textContent = bcsAllFiles.filter(f => f.branch === 'SY B.Sc. CS').length;
 
       applyBcsUrlFromLocation();
+      syncBcsHead();
       renderBcsSubjects();
       renderBcsFiles();
     }
@@ -257,20 +265,21 @@
       currentBcsSubject = '';
       document.querySelectorAll('#bcsYearTabs .bcs-pill').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
-      updateBcsUrl(true);
+      updateBcsUrl();
       renderBcsSubjects();
       renderBcsFiles();
     }
 
     function selectBcsSubject(subj) {
       currentBcsSubject = currentBcsSubject === subj ? '' : subj;
-      updateBcsUrl(true);
+      updateBcsUrl();
       renderBcsSubjects();
       renderBcsFiles();
     }
 
     window.addEventListener('popstate', () => {
       applyBcsUrlFromLocation();
+      syncBcsHead();
       renderBcsSubjects();
       renderBcsFiles();
     });

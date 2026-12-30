@@ -186,15 +186,41 @@ function getSeoUrl(year, branch, subject) {
 }
 
 const HOME_HEAD_DEFAULTS = {
-  title: 'SPPU PYQ 2024 Pattern — Free Question Papers PDF | SPPUVault',
-  description: 'Download SPPU PYQ 2024 Pattern PDFs free without login. Pune University FE, SE, TE & BE Insem and Endsem question papers for all branches on SPPUVault.',
+  title: 'SPPU PYQ 2019 & 2024 Pattern | Previous Year Question Papers PDF',
+  description: 'Download SPPU 2019 & 2024 Pattern previous year question papers in PDF format. Browse FE, SE, TE and BE papers by branch, subject and exam session.',
   canonicalPath: '/',
-  h1Html: 'SPPU PYQ 2024 Pattern — <span class="accent">Previous Year Question Papers</span>'
+  h1Html: 'SPPU PYQ 2019 & 2024 Pattern — <span class="accent">Previous Year Question Papers</span>'
 };
 
+// Routing a deep link selects the year and branch before the subject.
+// Only the final route may update the head. Preserve the server's full catalog metadata.
+const initialSchema = document.querySelector('script[type="application/ld+json"]');
+const initialPath = location.pathname;
+const initialCatalog = document.querySelector('#seo-crawler-content[data-pattern]');
+const initialIntro = document.querySelector('.hero-sub')?.textContent;
+const initialHead = {
+  title: document.title,
+  description: document.querySelector('meta[name="description"]')?.content,
+  h1Html: document.querySelector('.hero h1')?.innerHTML
+};
 function updateSpaHead({ title, description, canonicalPath, h1Html }) {
+  if (canonicalPath !== location.pathname) return;
+  const original = canonicalPath === initialPath;
+  if (initialCatalog) {
+    initialCatalog.hidden = !original;
+    const intro = document.querySelector('.hero-sub');
+    if (intro) intro.textContent = original ? initialIntro : description;
+    const faq = document.querySelector('.faq-grid');
+    if (faq) faq.closest('details').hidden = !original;
+    if (original) ({ title, description, h1Html } = initialHead);
+  }
+  if (initialSchema) initialSchema.type = original ? 'application/ld+json' : 'application/json';
+  for (const el of document.querySelectorAll('meta[property="og:url"],meta[name="twitter:url"]')) {
+    el.content = 'https://sppupyq.live' + canonicalPath;
+  }
   if (title) {
     document.title = title;
+    document.querySelector('meta[name="title"]')?.setAttribute('content', title);
     const ogT = document.querySelector('meta[property="og:title"]');
     const twT = document.querySelector('meta[name="twitter:title"]');
     if (ogT) ogT.setAttribute('content', title);
@@ -220,10 +246,9 @@ function updateSpaHead({ title, description, canonicalPath, h1Html }) {
 
 // ── Init ────────────────────────────────────────────────────────────────────
 async function init() {
-  const seoCrawler = document.getElementById('seo-crawler-content');
-  if (seoCrawler) {
-    seoCrawler.style.display = 'none';
-  }
+  // Keep the existing dedicated landing page layout.
+  const landing = document.getElementById('seo-crawler-content');
+  if (landing && !initialCatalog) landing.hidden = true;
 
   // Load Stats independently
   fetch('/api/stats')
@@ -367,6 +392,7 @@ async function handleUrlRouting() {
   try {
     const path = window.location.pathname.substring(1);
     if (!path) {
+      updateSpaHead(HOME_HEAD_DEFAULTS);
       const query = new URLSearchParams(location.search).get('q');
       if (query) {
         document.getElementById('globalSearch').value = query.slice(0,100);
@@ -420,62 +446,17 @@ async function handleUrlRouting() {
         return found || null;
       };
 
-      await selectYear(year);
-
-      if (year === 'first' || branchSlug === 'fe') {
-        if (subjectSlug) {
-          let resolvedSubject = CONFIG.first?.subjects?.find(s => slugify(s) === subjectSlug || slugify(s).toLowerCase() === subjectSlug.toLowerCase());
-          if (!resolvedSubject) {
-            try {
-              const res = await fetch(`/api/files?year=first`);
-              const files = await res.json();
-              resolvedSubject = files.map(f => f.subject).find(s => slugify(s) === subjectSlug || slugify(s).toLowerCase() === subjectSlug.toLowerCase());
-            } catch (e) { console.error(e); }
-          }
-          await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug));
-        }
-      } else if (branchSlug) {
+      let papers = await selectYear(year);
+      if (year !== 'first' && branchSlug) {
         const resolvedBranch = matchBranch(branchSlug, allBranches) || decodeURIComponent(branchSlug);
-        await selectBranch(resolvedBranch, CONFIG[year] || {});
-
-        if (subjectSlug) {
-          let resolvedSubject = null;
-          let configSubjects = [];
-          if (CONFIG[year]?.subjects) {
-            if (Array.isArray(CONFIG[year].subjects)) {
-              configSubjects = CONFIG[year].subjects;
-            } else if (typeof CONFIG[year].subjects === 'object') {
-              configSubjects = CONFIG[year].subjects[resolvedBranch] || [];
-            }
-          }
-
-          let flatConfigSubjects = [];
-          if (Array.isArray(configSubjects)) {
-            flatConfigSubjects = configSubjects;
-          } else if (typeof configSubjects === 'object' && configSubjects !== null) {
-            flatConfigSubjects = [
-              ...(configSubjects["2024 Pattern"] || []),
-              ...(configSubjects["2019 Pattern"] || []),
-              ...(configSubjects["2025 Pattern"] || [])
-            ];
-          }
-
-          resolvedSubject = flatConfigSubjects.find(s => slugify(s) === subjectSlug || slugify(s).toLowerCase() === subjectSlug.toLowerCase());
-
-          if (!resolvedSubject) {
-            try {
-              const res = await fetch(`/api/files?year=${year}&branch=${encodeURIComponent(resolvedBranch)}`);
-              const files = await res.json();
-              resolvedSubject = files.map(f => f.subject).find(s => slugify(s) === subjectSlug || slugify(s).toLowerCase() === subjectSlug.toLowerCase());
-            } catch (e) { console.error(e); }
-          }
-
-          let patternToPass = '2024';
-          if (subjectSlug.includes('2019') || (resolvedSubject && resolvedSubject.includes('2019'))) {
-            patternToPass = '2019';
-          }
-          await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug), patternToPass);
-        }
+        papers = await selectBranch(resolvedBranch, CONFIG[year] || {});
+      }
+      if (subjectSlug && location.pathname === '/' + path) {
+        const matches = (papers || []).filter(f => slugify(f.subject) === subjectSlug);
+        const subject = matches[0]?.subject || decodeURIComponent(subjectSlug);
+        const pattern = matches.find(f => f.pattern === '2024')?.pattern ||
+          matches[0]?.pattern || (location.pathname === initialPath && initialCatalog?.dataset.pattern) || '';
+        await selectSubject(subject, pattern);
       }
     }
   } catch (e) {
@@ -529,8 +510,8 @@ async function selectYear(year) {
   if (!yearData) return;
 
   updateSpaHead({
-    title: `${yearData.label} — SPPU PYQ 2024 Pattern | SPPUVault`,
-    description: `Browse and download ${yearData.label} SPPU PYQ 2024 Pattern question papers in PDF format. Free Insem & Endsem papers for all engineering branches.`,
+    title: `${yearData.label} — SPPU PYQ | SPPUVault`,
+    description: `Browse and download ${yearData.label} SPPU PYQ question papers in PDF format. Free Insem & Endsem papers for all engineering branches.`,
     canonicalPath: getSeoUrl(year, null, null),
     h1Html: `SPPU ${escHtml(yearData.label)} <span class="accent">PYQs</span>`
   });
@@ -574,6 +555,7 @@ async function selectYear(year) {
   const grid = document.getElementById('branchGrid');
   grid.innerHTML = '';
 
+  let firstYearFiles;
   if (year === 'first') {
     // 1st year: skip branch, go straight to subjects
     document.getElementById('branchStep').style.display = 'none';
@@ -584,6 +566,7 @@ async function selectYear(year) {
       const response=await fetch('/api/files?year=first');
       if (!response.ok || currentYear !== 'first') return;
       const papers=await response.json();
+      firstYearFiles = papers;
       if (currentYear !== 'first') return;
       const groups = {};
       for (const code of ['2024','2019','2025']) {
@@ -607,6 +590,7 @@ async function selectYear(year) {
     const top = panel.getBoundingClientRect().top + window.scrollY - 80;
     window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }, 80);
+  return firstYearFiles;
 }
 
 // ── Branch selection ──────────────────────────────────────────────────────────
@@ -617,8 +601,8 @@ async function selectBranch(branch, yearData) {
     history.pushState(null, '', getSeoUrl(currentYear, branch, null));
   }
   updateSpaHead({
-    title: `${branch} — SPPU PYQ 2024 Pattern | SPPUVault`,
-    description: `Download ${branch} SPPU PYQ 2024 Pattern PDFs free without login. All Insem & Endsem question papers for engineering students.`,
+    title: `${branch} — SPPU PYQ | SPPUVault`,
+    description: `Download ${branch} SPPU PYQ PDFs free without login. All Insem & Endsem question papers for engineering students.`,
     canonicalPath: getSeoUrl(currentYear, branch, null),
     h1Html: `SPPU ${escHtml(branch)} <span class="accent">PYQs</span>`
   });
@@ -676,6 +660,7 @@ async function selectBranch(branch, yearData) {
     }
     buildSubjectTags(patterns,true);
   }
+  return files;
 }
 
 function buildSubjectTags(subjects, isGrouped = false) {
@@ -764,7 +749,9 @@ function buildSubjectTags(subjects, isGrouped = false) {
     });
 
     if (availablePatterns.length > 0) {
-      const defaultPattern = availablePatterns.find(([name]) => name === '2024 Pattern') || availablePatterns[0];
+      const requested = isRouting && initialPath === location.pathname && initialCatalog?.dataset.pattern;
+      const defaultPattern = availablePatterns.find(([name]) => name === requested + ' Pattern') ||
+        availablePatterns.find(([name]) => name === '2024 Pattern') || availablePatterns[0];
       renderPattern(defaultPattern[0], defaultPattern[1]);
     }
   }
@@ -779,7 +766,7 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
     history.pushState(null, '', seoPath);
   }
   updateSpaHead({
-    title: `${subject} — SPPU PYQ ${pattern} Pattern | SPPUVault`,
+    title: `${subject} — ${currentBranch || "FE"} | SPPU PYQ ${pattern} Pattern`,
     description: `Download ${subject} SPPU PYQ ${pattern} Pattern PDFs free without login. Insem & Endsem question papers for ${currentBranch || 'First Year'}.`,
     canonicalPath: seoPath,
     h1Html: `SPPU ${escHtml(subject)} <span class="accent">PYQs</span>`
@@ -1196,8 +1183,8 @@ function goBack() {
     }
     const lbl = currentYear === 'first' ? 'First Year (FE)' : (currentBranch || 'SPPU');
     updateSpaHead({
-      title: `${lbl} — SPPU PYQ 2024 Pattern | SPPUVault`,
-      description: `Download ${lbl} SPPU PYQ 2024 Pattern PDFs free without login.`,
+      title: `${lbl} — SPPU PYQ | SPPUVault`,
+      description: `Download ${lbl} SPPU PYQ PDFs free without login.`,
       canonicalPath: backPath,
       h1Html: `SPPU ${escHtml(lbl)} <span class="accent">PYQs</span>`
     });
@@ -1211,8 +1198,8 @@ function goBack() {
       history.pushState(null, '', yrPath);
     }
     updateSpaHead({
-      title: `${currentYear} Year — SPPU PYQ 2024 Pattern | SPPUVault`,
-      description: `Browse ${currentYear} Year SPPU PYQ 2024 Pattern question papers.`,
+      title: `${currentYear} Year — SPPU PYQ | SPPUVault`,
+      description: `Browse ${currentYear} Year SPPU PYQ question papers.`,
       canonicalPath: yrPath,
       h1Html: `SPPU ${escHtml(currentYear)} Year <span class="accent">PYQs</span>`
     });
@@ -1222,9 +1209,6 @@ function goBack() {
   if (!isRouting) history.pushState(null, '', '/');
   updateSpaHead(HOME_HEAD_DEFAULTS);
   currentYear = null; currentBranch = null;
-  if (!isRouting) {
-    history.pushState(null, '', `/`);
-  }
   document.getElementById('years').scrollIntoView({ behavior: 'smooth' });
 }
 
