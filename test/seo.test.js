@@ -25,7 +25,18 @@ test('catalog and sitemap share the same published papers', async t => {
   await once(server,'listening');
   const get = path=>fetch('http://127.0.0.1:'+server.address().port+path);
   const path = '/third-year-information-technology-engineering/artificial-intelligence';
+  const old = '/second-year-mechanical-engineering/universal-human-values-and-professional-ethics';
+  const redirect = await fetch('http://127.0.0.1:'+server.address().port+old, {redirect:'manual'});
+  assert.equal(redirect.status,301);
+  assert.equal(redirect.headers.get('location'),'/second-year-mechanical-engineering/universal-human-values');
   const html = await (await get(path)).text();
+  assert.equal(html.split('id="seo-crawler-content"').length,2);
+  assert.match(html,/1 exam paper\. Apr 2024/);
+  docs.push({...ai, contentType:'regular', _id:77, originalName:'Important Questions Micro', downloadGate:{enabled:true}});
+  const mixed = await (await get(path)).text();
+  assert.match(mixed,/1 exam paper and 1 revision resource/);
+  assert.doesNotMatch(mixed,/api\/download\/77/);
+  docs.pop();
   assert.match(html, /<title>Artificial Intelligence — TE Information Technology .*2019 Pattern<\/title>/);
   assert.ok(html.includes('rel="canonical" href="https://sppupyq.live'+path+'"'));
   assert.match(html,/<h1>.*2019 Pattern/);

@@ -1,4 +1,4 @@
-const { patterns, examYear } = require('./catalog');
+const { patterns, examSession } = require('./catalog');
 
 module.exports = function renderCatalog({
   template, files, base, canonicalPath, breadcrumbSchema, year, branch, subject, getSeoUrl, escapeText: esc
@@ -9,12 +9,28 @@ module.exports = function renderCatalog({
   const yearName = { first: 'FE', second: 'SE', third: 'TE', fourth: 'BE' }[year];
   const course = [yearName, branch === 'FE' ? '' : branch].filter(Boolean).join(' ');
   const label = [subject, course].filter(Boolean).join(' — ');
-  const title = [label, 'SPPU PYQ', syllabus].filter(Boolean).join(' | ');
-  const count = files.length + (files.length === 1 ? ' paper' : ' papers');
-  const description = `Download SPPU ${label} previous year question papers${syllabus ? ' (' + syllabus + ')' : ''}. Browse ${count} by exam session in PDF format.`;
+  // Revision sheets share the regular catalog with past exam PDFs.
+  const isRevision = f => /\b(?:important questions micro|revision notes|micro notes)\b/i.test(f.originalName || '') ||
+    /^micro\s*•/i.test(f.originalName || '');
+  const papers = files.filter(f => !isRevision(f));
+  const notes = files.length - papers.length;
+  const title = [label, papers.length ? 'SPPU PYQ' : 'SPPU revision notes', syllabus].filter(Boolean).join(' | ');
+  const count = [
+    papers.length && papers.length + (papers.length === 1 ? ' exam paper' : ' exam papers'),
+    notes && notes + (notes === 1 ? ' revision resource' : ' revision resources')
+  ].filter(Boolean).join(' and ');
+  const sessions = [...new Set(papers.map(examSession).filter(Boolean))].sort();
+  const marks = f => f.originalName?.match(/[-_ ](\d{2,3})M(?:\.pdf)?$/i)?.[1];
+  const totals = [...new Set(papers.map(marks).filter(Boolean))];
+  const summary = subject ? [
+    sessions.length && sessions.slice(0, 6).join(', '),
+    totals.length && totals.join(' / ') + ' marks'
+  ].filter(Boolean).join(' · ') : '';
+  const description = `SPPU ${label}${syllabus ? ' (' + syllabus + ')' : ''} — ${count}.` +
+    (summary ? ' ' + summary + '.' : '');
   const faq = [
     [`Which syllabus patterns are available for ${label}?`, syllabus || 'Check the syllabus printed on each paper.'],
-    [`How many question papers are available for ${label}?`, `The archive lists ${count}. Choose an exam session to preview or download a PDF.`]
+    [`Which resources are available for ${label}?`, `The archive lists ${count}. ${summary || 'Choose a PDF to view its details.'}`]
   ];
   const schema = {
     '@context': 'https://schema.org',
@@ -37,7 +53,8 @@ module.exports = function renderCatalog({
     }
   }
   const rows = subject ? files.map(file => {
-    const details = [file.subjectCode, file.session || examYear(file), file.examType,
+    const details = [file.subjectCode, isRevision(file) ? 'Revision' : examSession(file), file.examType,
+      marks(file) && marks(file) + ' marks',
       file.pattern && file.pattern + ' Pattern'].filter(Boolean).map(esc).join(' · ');
     const name = esc(file.originalName || file.subject);
     const link = file.downloadGate?.enabled ? name : `<a href="/api/download/${esc(file._id)}">${name}</a>`;
@@ -45,9 +62,12 @@ module.exports = function renderCatalog({
   }) : [...links.values()].sort().map(link => `<li>${link}</li>`);
   const parents = breadcrumbSchema.itemListElement.slice(0, -1)
     .map(item => `<a href="${esc(item.item)}">${esc(item.name)}</a>`).join(' / ');
-  const content = `<details id="seo-crawler-content" class="seo-crawler-container" data-pattern="${codes.length === 1 ? codes[0] : ''}">
-    <summary>${esc(label)} · ${count}</summary><nav aria-label="Breadcrumb">${parents} / ${esc(subject || course)}</nav>
-    <ul style="overflow-wrap:anywhere">${rows.join('')}</ul></details>`;
+  const content = `<div id="seo-crawler-content" class="container" style="max-width:800px;line-height:1.8" data-pattern="${codes.length === 1 ? codes[0] : ''}">
+    <nav aria-label="Breadcrumb">${parents} / ${esc(subject || course)}</nav>
+    <h2 style="font-size:2rem;margin-bottom:1rem;color:var(--accent)">${esc(label)}</h2>
+    <p>${esc(description)}</p>
+    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>
+  </div>`;
   const meta = {
     title, description, 'og:title': title, 'twitter:title': title,
     'og:description': description, 'twitter:description': description,
@@ -61,9 +81,10 @@ module.exports = function renderCatalog({
     .replace(/<link rel="canonical"[^>]*>/, () => `<link rel="canonical" href="${esc(url)}" />`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
       () => `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g, '\\u003c')}</script>`)
-    .replace(/<h1>.*?<\/h1>/, () => `<h1>SPPU ${esc(subject || course)} <span class="accent">PYQs ${esc(syllabus)}</span></h1>`)
+    .replace(/<h1>.*?<\/h1>/, () => `<h1>SPPU ${esc(subject || course)} <span class="accent">${papers.length ? 'PYQs' : 'Revision notes'} ${esc(syllabus)}</span></h1>`)
     .replace(/<p class="hero-sub">.*?<\/p>/, () => `<p class="hero-sub">${esc(description)}</p>`)
     .replace(/(<div class="faq-grid"[^>]*>)[\s\S]*?<\/div>/, (_, start) => start +
       faq.map(([q, a]) => `<details class="faq-item"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('') + '</div>')
-    .replace('<div id="seo-crawler-content" class="seo-crawler-container"></div>', () => content);
+    .replace('<div id="seo-crawler-content" class="seo-crawler-container"></div>', '')
+    .replace(/(<section [^>]*id="about-portal"[^>]*>)[\s\S]*?<\/section>/, (_, section) => section + content + '</section>');
 };

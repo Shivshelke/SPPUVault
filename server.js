@@ -875,6 +875,9 @@ app.get('/catalog/:year/:branch?/:subject?', (req, res) => {
 });
 
 // ── 301 Redirects for typo slugs, short aliases, and bogus pattern URLs ───────
+app.get('/second-year-mechanical-engineering/universal-human-values-and-professional-ethics', (req, res) => {
+  res.redirect(301, '/second-year-mechanical-engineering/universal-human-values');
+});
 app.get('/second-year-aiml-engineering/data-structures-algoriths', (req, res) => {
   return res.redirect(301, '/second-year-aiml-engineering/data-structures-algorithms');
 });
@@ -985,7 +988,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         query.subject = new RegExp(`^${formattedSubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
       }
 
-      const fields = subjectSlug ? 'branch subject subjectCode pattern session originalName examType downloadGate.enabled' : 'branch subject pattern';
+      const fields = subjectSlug ? 'branch subject subjectCode pattern session originalName examType downloadGate.enabled' : 'branch subject pattern originalName';
       files = await File.find(query, fields).sort({ isPinned: -1, uploadDate: -1 }).lean();
       console.log('[Catalog] 3. Files fetched:', files.length);
     } catch (dbErr) {
