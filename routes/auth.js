@@ -29,11 +29,6 @@ async function getAdminHash() {
   else if (process.env.ADMIN_PASSWORD) {
     adminPasswordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
   } 
-  // 3. Fallback to hardcoded default
-  else {
-    adminPasswordHash = await bcrypt.hash('Admin@Synapse2024', 10);
-  }
-  
   return adminPasswordHash;
 }
 
@@ -43,10 +38,13 @@ router.post('/login', loginLimiter, async (req, res) => {
   if (!username || !password)
     return res.status(400).json({ error: 'Username and password required.' });
 
-  if (username !== (process.env.ADMIN_USERNAME || 'Synapse07'))
+  if (!process.env.ADMIN_USERNAME || !process.env.JWT_SECRET ||
+      (!process.env.ADMIN_PASSWORD_HASH && !process.env.ADMIN_PASSWORD))
+    return res.status(503).json({error:'Admin login unavailable.'});
+  if (username !== process.env.ADMIN_USERNAME || typeof password !== 'string')
     return res.status(401).json({ error: 'Invalid credentials.' });
 
-  const hash  = await getAdminHash();
+  const hash = await getAdminHash();
   const valid = await bcrypt.compare(password, hash);
   if (!valid) return res.status(401).json({ error: 'Invalid credentials.' });
 

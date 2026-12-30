@@ -251,7 +251,8 @@ async function init() {
   if (landing && !initialCatalog) landing.hidden = true;
 
   // Load Stats independently
-  fetch('/api/stats')
+  if (!/^\d+$/.test(document.getElementById('statTotal')?.textContent.trim() || '') ||
+      !document.getElementById('count-first')?.textContent.includes('papers')) fetch('/api/stats')
     .then(r => r.json())
     .then(stats => {
       if (document.getElementById('statTotal') && typeof stats.total !== 'undefined') {
@@ -1744,6 +1745,7 @@ function closeGateModal() {
 function startGateCountdown(platform) {
   if (gateState[platform === 'whatsapp' ? 'wa' : 'tg']) return;
 
+  const state = gateState;
   const btn = document.getElementById(platform === 'whatsapp' ? 'gateWaBtn' : 'gateTgBtn');
   const status = document.getElementById(platform === 'whatsapp' ? 'gateWaStatus' : 'gateTgStatus');
 
@@ -1754,6 +1756,7 @@ function startGateCountdown(platform) {
   status.style.whiteSpace = 'normal';
 
   const timer = setInterval(() => {
+    if (state !== gateState || !activeGateFileId) return clearInterval(timer);
     count--;
     if (count > 0) {
       status.textContent = `⏳ Unlocking in ${count}s`;
@@ -1785,12 +1788,20 @@ async function executeGatedDownload() {
   btn.disabled = true;
 
   try {
-    const res = await fetch(`/api/verify-gate/${activeGateFileId}`, { method: 'POST' });
+    const fileId = activeGateFileId;
+    const verify = () => fetch(`/api/verify-gate/${fileId}`, {method:'POST'});
+    let res = await verify();
+    if (res.status === 403) {
+      await new Promise(resolve => setTimeout(resolve,1200));
+      res = await verify();
+    }
+    if (fileId !== activeGateFileId) return;
     const data = await res.json();
     if (data.success && data.token) {
       window.location.href = `/api/download/${activeGateFileId}?token=${data.token}`;
       setTimeout(() => { closeGateModal(); }, 1000);
     } else {
+      handleGatedDownload(fileId, gateConfig.type, gateConfig.waUrl, gateConfig.tgUrl);
       alert('Failed to verify access. Please try again.');
     }
   } catch (e) {

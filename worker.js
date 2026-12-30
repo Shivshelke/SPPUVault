@@ -56,7 +56,8 @@ export default {
 
     // Invalidate the previous day-long robots cache on rollout.
     const cacheUrl = new URL(url);
-    if (url.pathname === '/robots.txt') cacheUrl.searchParams.set('rules', 'catalog-v2');
+    if (['/robots.txt','/sitemap.xml','/'].includes(url.pathname) || CACHEABLE_PREFIXES.some(p=>url.pathname.startsWith(p)))
+      cacheUrl.searchParams.set('rules', 'catalog-v3');
     const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
     const cached = await caches.default.match(cacheKey).catch(() => null);
     if (cached) {

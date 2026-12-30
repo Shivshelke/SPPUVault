@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Razorpay = require('razorpay');
-const crypto = require('crypto');
+const checkout = require('../utils/checkout');
 const { sendPurchaseEmail } = require('../utils/email');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
@@ -91,13 +91,14 @@ router.post('/apply-coupon', async (req, res) => {
 
     let product;
     const { ObjectId } = require('../utils/db');
+    if (typeof productId !== 'string' || !productId) return res.status(400).json({error:'Invalid product'});
     if (ObjectId.isValid(productId)) {
       product = await Product.findById(productId);
     }
     if (!product) {
       product = await Product.findOne({ slug: productId });
     }
-    if (!product) return res.status(404).json({ error: 'Product not found' });
+    if (!product?.isPublished) return res.status(404).json({ error: 'Product not found' });
 
     const result = await validateCoupon(couponCode, product);
     if (!result.valid) {
@@ -127,16 +128,17 @@ router.post('/create-order', requireAuth, async (req, res) => {
 
     let product;
     const { ObjectId } = require('../utils/db');
+    if (typeof productId !== 'string' || !productId) return res.status(400).json({error:'Invalid product'});
     if (ObjectId.isValid(productId)) {
       product = await Product.findById(productId);
     }
     if (!product) {
       product = await Product.findOne({ slug: productId });
     }
-    if (!product) return res.status(404).json({ error: 'Product not found' });
+    if (!product?.isPublished) return res.status(404).json({ error: 'Product not found' });
 
     // Check if user already purchased this product
-    const existingPurchase = await Purchase.findOne({ user: req.user._id, product: product._id });
+    const existingPurchase = await Purchase.findOne(checkout.ownership(req.user._id,product._id));
     if (existingPurchase) {
       return res.status(400).json({ error: 'You have already purchased this product' });
     }
@@ -156,14 +158,14 @@ router.post('/create-order', requireAuth, async (req, res) => {
     }
 
     if (finalPrice === 0) {
-      const newPurchase = new Purchase({
+      const newPurchase = await checkout.grant({
         user: req.user._id,
         product: product._id,
         pricePaid: 0,
         couponCode: appliedCoupon ? appliedCoupon.code : null,
         purchasedAt: new Date()
       });
-      await newPurchase.save();
+      if (!newPurchase) return res.json({success:true,isFree:true});
 
       if (appliedCoupon) {
         await Coupon.updateOne({ _id: appliedCoupon._id }, { $inc: { usedCount: 1 } });
@@ -211,80 +213,18 @@ router.post('/create-order', requireAuth, async (req, res) => {
       key: process.env.RAZORPAY_KEY_ID
     });
   } catch (error) {
-    console.error('Error creating order:', error);
-    let detail = error?.error?.description || error?.message || 'Failed to create order';
-    if (detail === 'Authentication failed') {
-      detail = 'Razorpay Authentication Failed: The API Key ID or Key Secret is invalid or expired.';
-    }
-    res.status(500).json({ error: detail });
+    res.status(500).json({error:'Failed to create order'});
   }
 });
 
 // POST /api/payment/verify-payment
-router.post('/verify-payment', requireAuth, async (req, res) => {
-  try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-
-    const body = razorpay_order_id + '|' + razorpay_payment_id;
-    const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'secret_placeholder')
-      .update(body.toString())
-      .digest('hex');
-
-    if (expectedSignature === razorpay_signature) {
-      // Signature is valid
-      const order = await Order.findOne({ orderId: razorpay_order_id });
-      if (!order) return res.status(404).json({ error: 'Order not found' });
-
-      order.paymentId = razorpay_payment_id;
-      order.status = 'completed';
-      await order.save();
-
-      // Create a Purchase record for each item in the order
-      const items = Array.isArray(order.items) ? order.items : [];
-      for (const item of items) {
-        const prodId = item.product?._id || item.product;
-        if (prodId) {
-          const purchase = await Purchase.create({
-            user: req.user._id,
-            product: prodId,
-            orderId: order._id || order.id,
-            pricePaid: order.amount || 0,
-            couponCode: order.couponCode || null,
-            purchasedAt: new Date()
-          });
-
-          if (order.couponCode) {
-            Coupon.updateOne({ code: order.couponCode }, { $inc: { usedCount: 1 } }).catch(console.error);
-          }
-          
-          // Send email receipt
-          try {
-            const p = await Product.findById(prodId);
-            if (p) {
-              await sendPurchaseEmail(req.user.email, req.user.username, p.title, order.amount, purchase._id);
-            }
-          } catch (mailErr) {
-            console.error('[Purchase Mail Error]:', mailErr);
-          }
-        }
-      }
-
-      return res.json({ success: true, message: 'Payment verified successfully' });
-    } else {
-      console.warn('[Verify Payment] Signature mismatch:', { expectedSignature, razorpay_signature });
-      return res.status(400).json({ error: 'Invalid payment signature' });
-    }
-  } catch (error) {
-    console.error('Error verifying payment:', error);
-    res.status(500).json({ error: 'Payment verification failed' });
-  }
-});
+router.post('/verify-payment', requireAuth, checkout.verify);
 
 // GET /api/payment/my-purchases
 router.get('/my-purchases', requireAuth, async (req, res) => {
   try {
-    const rawPurchases = await Purchase.find({ user: req.user._id }).sort({ createdAt: -1, purchasedAt: -1 });
+    res.set('Cache-Control','private, no-store');
+    const rawPurchases = await Purchase.find({user:{$in:[req.user._id,String(req.user._id)]}}).sort({ createdAt: -1, purchasedAt: -1 });
     const productIds = rawPurchases.map(p => p.product).filter(Boolean);
     const products = await Product.find({ _id: { $in: productIds } });
     const productMap = new Map();
@@ -293,8 +233,8 @@ router.get('/my-purchases', requireAuth, async (req, res) => {
     const purchases = rawPurchases.map(p => {
       const prod = productMap.get(String(p.product)) || null;
       return {
-        ...p,
-        product: prod,
+        _id:p._id, pricePaid:p.pricePaid, orderId:p.orderId,
+        product: prod ? require('../utils/marketSeo').publicProduct(prod) : null,
         purchasedAt: p.purchasedAt || p.createdAt || new Date()
       };
     });
@@ -309,36 +249,33 @@ router.get('/my-purchases', requireAuth, async (req, res) => {
 // Securely streams or redirects to the PDF if the user has bought it
 router.get('/stream/:productId', requireAuth, async (req, res) => {
   try {
-    const { toObjectId } = require('../utils/db');
-    const targetId = toObjectId(req.params.productId);
-    const purchase = await Purchase.findOne({
-      user: req.user._id,
-      $or: [{ product: targetId }, { product: req.params.productId }]
-    });
-    if (!purchase) {
-      return res.status(403).json({ error: 'Unauthorized. You have not purchased this item.' });
-    }
-
-    const product = await Product.findById(req.params.productId) || await Product.findOne({ slug: req.params.productId });
+    res.set('Cache-Control','private, no-store');
+    const id = req.params.productId;
+    const product = require('../utils/db').ObjectId.isValid(id)
+      ? await Product.findById(id) : await Product.findOne({slug:id});
+    if (!product?._id || !await Purchase.findOne(checkout.ownership(req.user._id,product._id)))
+      return res.status(403).json({error:'Purchase required'});
     if (!product || !product.pdfUrl) {
       return res.status(404).json({ error: 'PDF not found' });
     }
 
-    const pdfUrl = product.pdfUrl;
-    if (pdfUrl.includes('drive.google.com')) {
-      return res.redirect(pdfUrl);
-    }
-
-    let downloadUrl = pdfUrl;
-    if (pdfUrl.includes('/upload/') && !pdfUrl.includes('/fl_attachment')) {
-      const safeTitle = (product.title || 'premium_material').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-      downloadUrl = pdfUrl.replace('/upload/', `/upload/fl_attachment:${encodeURIComponent(safeTitle)}/`);
-    }
-
-    return res.redirect(302, downloadUrl);
-  } catch (error) {
-    console.error('Error streaming PDF:', error);
-    res.status(500).json({ error: 'Failed to load PDF' });
+    const url = new URL(product.pdfUrl);
+    if (url.protocol !== 'https:' || url.username || url.password) return res.sendStatus(502);
+    // Retain compatibility with older Drive products. Never forward Cloudinary links.
+    if (url.host === 'drive.google.com') return res.redirect(url.href);
+    if (url.host !== 'res.cloudinary.com' || !url.pathname.includes('/upload/')) return res.sendStatus(502);
+    const upstream = await fetch(url.href,{redirect:'manual'});
+    if (upstream.status !== 200 || !/^application\/pdf\b/i.test(upstream.headers.get('content-type')))
+      return res.sendStatus(502);
+    const title = (product.title || 'premium_material').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,120);
+    res.set({'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="${title}.pdf"`,
+      'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+    const { Readable } = require('node:stream');
+    const { pipeline } = require('node:stream/promises');
+    await pipeline(Readable.fromWeb(upstream.body),res);
+  } catch {
+    if (!res.headersSent) return res.status(502).json({ error: 'Failed to load PDF' });
+    res.destroy();
   }
 });
 
@@ -355,12 +292,7 @@ router.post('/webhook', async (req, res) => {
     }
 
     // req.body is a Buffer here because we used express.raw() in server.js
-    const expectedSignature = crypto
-      .createHmac('sha256', secret)
-      .update(req.body)
-      .digest('hex');
-
-    if (expectedSignature !== signature) {
+    if (!checkout.signed(req.body,signature,secret)) {
       console.warn('Webhook signature mismatch');
       return res.status(400).send('Invalid signature');
     }
@@ -374,31 +306,13 @@ router.post('/webhook', async (req, res) => {
       
       if (orderId) {
         const order = await Order.findOne({ orderId: orderId });
-        if (order && order.status !== 'completed') {
-          // Verify payment in case frontend closed before completing
-          order.paymentId = payment.id;
-          order.status = 'completed';
-          await order.save();
-
-          for (const item of order.items) {
-            if (item.product) {
-              const existingPurchase = await Purchase.findOne({ user: order.user, product: item.product });
-              if (!existingPurchase) {
-                const purchase = new Purchase({
-                  user: order.user,
-                  product: item.product,
-                  orderId: order.id,
-                  pricePaid: order.amount
-                });
-                await purchase.save();
-              }
-            }
-          }
-          console.log(`Webhook: Successfully processed payment for order ${orderId}`);
+        if (order) {
+          if (payment.currency !== 'INR' || payment.amount !== Math.round(order.amount * 100) ||
+              !await checkout.fulfill(order,payment.id)) return res.status(409).send('Order conflict');
         }
       }
     }
-    
+
     // Always return 200 OK so Razorpay doesn't retry
     res.status(200).send('OK');
   } catch (error) {

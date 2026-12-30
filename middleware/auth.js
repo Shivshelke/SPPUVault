@@ -23,7 +23,7 @@ async function requireAuth(req, res, next) {
     const Student = require('../models/Student');
     try {
       const student = await Student.findOne({ username: req.session.studentUser });
-      if (student) {
+      if (student && String(student._id) === req.session.studentUserId) {
         req.user = student;
         return next();
       }

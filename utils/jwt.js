@@ -4,7 +4,7 @@
  */
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || process.env.SESSION_SECRET || 'sppuvault_jwt_secure_secret_2026';
+const JWT_SECRET = process.env.JWT_SECRET;
 
 function signToken(payload, expiresIn = '7d') {
   return jwt.sign(payload, JWT_SECRET, { expiresIn });
@@ -13,7 +13,7 @@ function signToken(payload, expiresIn = '7d') {
 function verifyToken(token) {
   if (!token) return null;
   try {
-    return jwt.verify(token, JWT_SECRET);
+    return jwt.verify(token, JWT_SECRET, {algorithms:['HS256']});
   } catch (err) {
     return null;
   }

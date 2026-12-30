@@ -628,14 +628,12 @@ app.get('/robots.txt', (req, res) => {
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 
 # Google uses the most specific group. Keep transactions and downloads blocked.
 User-agent: Googlebot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Allow: /api/marketplace/preview/
 Allow: /api/marketplace/products$
 Allow: /api/marketplace/product/
@@ -647,49 +645,42 @@ User-agent: GPTBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Claude-User
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
-Disallow: /my-purchases.html
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: CCBot
@@ -721,6 +712,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     addUrl(`${base}/`, '1.0');
     addUrl(`${base}/articles`, '0.8');
     for (const slug of ['study','revision-hi','revision-mr']) addUrl(`${base}/${slug}`, '0.7');
+    for (const page of ['privacy-policy','terms','disclaimer']) addUrl(base+'/'+page, '0.3');
     addUrl(`${base}/about`, '0.6');
     addUrl(`${base}/contact`, '0.6');
     addUrl(`${base}/sgpa-calculator`, '0.8');

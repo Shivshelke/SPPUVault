@@ -843,7 +843,7 @@
       const filtered = allProducts.filter(p => {
         if (currentFilters.year !== 'all' && String(p.year) !== currentFilters.year) return false;
         if (currentFilters.sem !== 'all' && String(p.semester) !== currentFilters.sem) return false;
-        if (currentFilters.content !== 'all' && p.contentType !== ({pyq:'solved',imp:'micro'}[currentFilters.content] || currentFilters.content)) return false;
+        if (currentFilters.content !== 'all' && p.contentType !== currentFilters.content && p.contentType !== {pyq:'solved',imp:'micro'}[currentFilters.content]) return false;
         if (currentFilters.branch !== 'all' && p.branch !== currentFilters.branch) return false;
         if (currentFilters.subject !== 'all') {
           if (p.subject && p.subject !== 'all' && p.subject.trim() !== '') {

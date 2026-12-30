@@ -20,31 +20,8 @@ const Review = require('../models/Review');
 const Student = require('../models/Student');
 const Banner = require('../models/Banner');
 const TelegramPromo = require('../models/TelegramPromo');
-const crypto = require('crypto');
+const gate = require('../utils/downloadGate');
 const { BSC_NOTICE, COMING_SOON_TELEGRAM, BSC_PROGRAMS } = require('../utils/bscConfig');
-
-const GATE_SECRET = process.env.SESSION_SECRET || process.env.JWT_SECRET || 'fallback-secret-for-gates-2026';
-
-function generateGateToken(fileId) {
-  const expires = Date.now() + 1000 * 60 * 15; // 15 minutes
-  const data = `${fileId}:${expires}`;
-  const signature = crypto.createHmac('sha256', GATE_SECRET).update(data).digest('hex');
-  return Buffer.from(`${data}:${signature}`).toString('base64');
-}
-
-function verifyGateToken(fileId, token) {
-  if (!token) return false;
-  try {
-    const decoded = Buffer.from(token, 'base64').toString('utf8');
-    const [id, exp, sig] = decoded.split(':');
-    if (id !== fileId) return false;
-    if (Date.now() > parseInt(exp, 10)) return false;
-    const expectedSig = crypto.createHmac('sha256', GATE_SECRET).update(`${id}:${exp}`).digest('hex');
-    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig));
-  } catch (e) {
-    return false;
-  }
-}
 
 // Helper to proxy Cloudinary files with redirect support and header forwarding
 function proxySecure(url, res, filename, disposition = 'attachment') {
@@ -105,19 +82,14 @@ function proxySecure(url, res, filename, disposition = 'attachment') {
   });
 }
 
-// POST /api/verify-gate/:id — verify user joined groups and issue token
-router.post('/verify-gate/:id', async (req, res) => {
-  try {
-    const file = await File.findById(req.params.id);
-    if (!file) return res.status(404).json({ error: 'File not found' });
-    
-    // In the MVP, we just trust the frontend that the user completed the steps.
-    // Future: verify with Telegram Bot API if required.
-    const token = generateGateToken(file._id.toString());
-    res.json({ success: true, token });
-  } catch (e) {
-    res.status(500).json({ error: 'Server error' });
-  }
+// Record visits to the configured group links. These are not membership checks.
+router.get('/gate-step/:id/:step', async (req,res) => {
+  try { return gate.visit(req,res,await File.findById(req.params.id)); }
+  catch { return res.sendStatus(503); }
+});
+router.post('/verify-gate/:id', async (req,res) => {
+  try { return gate.unlock(req,res,await File.findById(req.params.id)); }
+  catch { return res.status(503).json({error:'Gate unavailable'}); }
 });
 
 // GET /api/download/:id — direct high-speed CDN download (Zero Vercel Bandwidth & Zero CPU)
@@ -129,7 +101,7 @@ router.get('/download/:id', async (req, res) => {
     // 1. Strict Download Gate Security Check (WhatsApp / Telegram unlock)
     if (file.downloadGate && file.downloadGate.enabled && file.downloadGate.type !== 'none') {
       const token = req.query.token;
-      if (!verifyGateToken(file._id.toString(), token)) {
+      if (!gate.allowed(file,token)) {
         return res.status(403).send('Forbidden: Download Gate verification required. Please go back and complete the required steps.');
       }
     }
@@ -137,6 +109,7 @@ router.get('/download/:id', async (req, res) => {
     await require('../utils/insights').record('download', String(file._id));
     if (['shared-r2','r2'].includes(file.storageProvider)) return await require('../utils/r2').serve(req,res,file,true);
     // 2. Google Drive direct redirect
+    if (gate.active(file)) res.set('Cache-Control','private, no-store');
     if (file.url.includes('drive.google.com') || (file.publicId && file.publicId.startsWith('google-drive'))) {
       return res.redirect(302, file.url);
     }
@@ -167,10 +140,11 @@ router.get('/view/:id', async (req, res) => {
     const file = await File.findById(req.params.id);
     if (!file || !file.url) return res.status(404).json({ error: 'File not found.' });
 
+    if (gate.active(file)) res.set('Cache-Control','private, no-store');
     // Strict Download Gate Security Check
     if (file.downloadGate && file.downloadGate.enabled && file.downloadGate.type !== 'none') {
       const token = req.query.token;
-      if (!verifyGateToken(file._id.toString(), token)) {
+      if (!gate.allowed(file,token)) {
         return res.status(403).send('Forbidden: Download Gate verification required. Please go back and complete the required steps.');
       }
     }
@@ -342,6 +316,7 @@ router.get('/files', async (req, res) => {
       cursor.skip((page-1)*50).limit(51);
     }
     const files = await cursor;
+    res.set('Cache-Control','private, no-store');
     if (search && req.query.page && files.length>50) {
       files.pop();
       res.set('X-More','1');
@@ -353,6 +328,7 @@ router.get('/files', async (req, res) => {
     }
     res.json(files.map(file => {
       const name = primary(file.year, file.branch, file.subject);
+      if (gate.active(file)) return {...gate.publicFile(file),subject:name};
       if (name === file.subject) return file;
       return { ...(file.toJSON ? file.toJSON() : file), subject: name };
     }));
@@ -368,6 +344,7 @@ router.get('/preview/:id', async (req, res) => {
     const file = await File.findById(req.params.id);
     if (!file || !file.url) return res.status(404).json({ error: 'File not found.' });
 
+    if (gate.active(file)) return res.sendStatus(403);
     if (file.url.includes('drive.google.com') || (file.publicId && file.publicId.startsWith('google-drive'))) {
       const previewUrl = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100"><rect width="800" height="1100" fill="%231e293b"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="28" fill="%23a5b4fc">SPPUVAULT PREMIUM</text><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="20" fill="%2394a3b8">Premium Document (Google Drive Link)</text><text x="50%" y="62%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="16" fill="%2364748b">No preview available. Get Premium to view this link.</text></svg>`;
       return res.json({ previewUrl });
@@ -412,10 +389,11 @@ router.get('/premium-files', async (req, res) => {
     const isAuthorized = req.session && (req.session.isAdmin || (req.session.isStudent && req.session.isPremium));
 
     if (isAuthorized) {
-      return res.json(files);
+      return res.json(files.map(gate.publicFile));
     } else {
       const publicFiles = files.map(f => {
-        const obj = f.toObject();
+        if (gate.active(f)) return gate.publicFile(f);
+        const obj = {...f};
         delete obj.url; // Prevent download
         return obj;
       });

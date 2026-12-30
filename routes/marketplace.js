@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const crypto = require('crypto');
+const checkout = require('../utils/checkout');
 const Razorpay = require('razorpay');
 const Product = require('../models/Product');
 const Purchase = require('../models/Purchase');
@@ -71,7 +71,8 @@ router.get('/products', async (req, res) => {
     if (year && year !== 'all') query.year = year;
     if (branch && branch !== 'all') query.branch = branch;
     if (semester && semester !== 'all') query.semester = semester;
-    if (content && content !== 'all') query.contentType = content === 'pyq' ? 'solved' : content === 'imp' ? 'micro' : content;
+    if (content && content !== 'all') query.contentType = content === 'pyq' ? {$in:['pyq','solved']} :
+      content === 'imp' ? {$in:['imp','micro']} : content;
     
     if (search) {
       const regex = new RegExp(String(search).slice(0,120).replace(/[.*+?^{}()\[\]|\\$]/g, '\\$&'), 'i');
@@ -105,7 +106,8 @@ router.get('/product/:id', async (req, res) => {
 });
 
 // POST /api/marketplace/create-order
-router.post('/create-order', async (req, res) => {
+const {requireAuth} = require('../middleware/auth');
+router.post('/create-order', requireAuth, async (req, res) => {
   try {
     if (!req.session || !req.session.isStudent) {
       return res.status(401).json({ error: 'Please login to purchase.' });
@@ -114,14 +116,17 @@ router.post('/create-order', async (req, res) => {
     const { productId } = req.body;
     const { ObjectId } = require('../utils/db');
     let product;
+    if (typeof productId !== 'string' || !productId) return res.status(400).json({error:'Invalid product'});
     if (ObjectId.isValid(productId)) {
       product = await Product.findById(productId);
     }
     if (!product) {
       product = await Product.findOne({ slug: productId });
     }
-    if (!product) return res.status(404).json({ error: 'Product not found' });
+    if (!product?.isPublished) return res.status(404).json({ error: 'Product not found' });
 
+    if (await Purchase.findOne(checkout.ownership(req.user._id,product._id)))
+      return res.status(400).json({error:'You have already purchased this product'});
     const amount = product.discountPrice ? product.discountPrice : product.price;
 
     const options = {
@@ -134,7 +139,7 @@ router.post('/create-order', async (req, res) => {
 
     // Save preliminary order
     const newOrder = await Order.create({
-      user: req.session.studentUserId, // Assuming we saved _id in session, if not we need to fetch it
+      user: req.user._id,
       items: [{ product: product._id }],
       amount: amount,
       paymentGateway: 'razorpay',
@@ -146,7 +151,7 @@ router.post('/create-order', async (req, res) => {
       orderId: order.id,
       amount: order.amount,
       currency: order.currency,
-      key: process.env.RAZORPAY_KEY_ID || 'rzp_test_dummy_key',
+      key: process.env.RAZORPAY_KEY_ID,
       dbOrderId: newOrder._id
     });
   } catch (err) {
@@ -156,61 +161,16 @@ router.post('/create-order', async (req, res) => {
 });
 
 // POST /api/marketplace/verify-payment
-router.post('/verify-payment', async (req, res) => {
-  try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, dbOrderId } = req.body;
-    const secret = process.env.RAZORPAY_KEY_SECRET || 'dummy_secret';
-
-    const hmac = crypto.createHmac('sha256', secret);
-    hmac.update(razorpay_order_id + "|" + razorpay_payment_id);
-    const generated_signature = hmac.digest('hex');
-
-    if (generated_signature === razorpay_signature) {
-      // Payment successful
-      const order = await Order.findById(dbOrderId);
-      if (!order) return res.status(404).json({ error: 'Order not found in DB' });
-
-      order.status = 'completed';
-      order.paymentId = razorpay_payment_id;
-      await order.save();
-
-      // Create Purchase record
-      for (let item of order.items) {
-        await Purchase.create({
-          user: order.user,
-          product: item.product,
-          bundle: item.bundle,
-          orderId: order._id,
-          pricePaid: order.amount
-        });
-      }
-
-      res.json({ success: true });
-    } else {
-      res.status(400).json({ error: 'Signature verification failed' });
-    }
-  } catch (err) {
-    console.error('Verify Payment Error:', err);
-    res.status(500).json({ error: 'Payment verification failed' });
-  }
-});
+router.post('/verify-payment', requireAuth, checkout.verify);
 
 // GET /api/marketplace/my-purchases
-router.get('/my-purchases', async (req, res) => {
+router.get('/my-purchases', requireAuth, async (req,res) => {
   try {
-    if (!req.session || !req.session.isStudent) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    const purchases = await Purchase.find({ user: req.session.studentUserId })
-      .populate('product')
-      .sort({ purchasedAt: -1 });
-
-    res.json(purchases);
-  } catch (err) {
-    console.error('My Purchases API Error:', err);
-    res.status(500).json({ error: 'Failed to fetch purchases' });
-  }
+    res.set('Cache-Control','private, no-store');
+    const purchases = await Purchase.find({user:{$in:[req.user._id,String(req.user._id)]}}).sort({purchasedAt:-1});
+    res.json(purchases.map(({_id,product,pricePaid,purchasedAt,orderId}) =>
+      ({_id,product:product?._id || product,pricePaid,purchasedAt,orderId})));
+  } catch { res.status(500).json({error:'Failed to fetch purchases'}); }
 });
 
 module.exports = router;
