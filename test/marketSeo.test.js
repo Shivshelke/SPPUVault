@@ -22,3 +22,16 @@ test('preview rejects arbitrary hosts, documents and non-first pages',async () =
     'https://res.cloudinary.com/a/image/upload/pg_1/a.pdf'])
     await assert.rejects(preview({previewUrl},{}));
 });
+test('preview accepts chunked images but rejects oversized and PDF bodies',async t => {
+  const product = {previewUrl:'https://i.postimg.cc/sample.jpg'};
+  let body = Buffer.from('ffd8ffe0','hex');
+  t.mock.method(global,'fetch',async()=>new Response(body));
+  let sent;
+  const res = {set(){return this},type(){return this},send(data){sent=data}};
+  await preview(product,res);
+  assert.deepEqual(sent,body);
+  body = Buffer.from('%PDF-local');
+  await assert.rejects(preview(product,res),/Invalid preview/);
+  body = Buffer.alloc(4*1024*1024+1);
+  await assert.rejects(preview(product,res),/Preview too large/);
+});
