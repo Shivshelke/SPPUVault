@@ -1118,7 +1118,7 @@ window.selectSuggestion = function (val) {
 };
 
 let searchVersion = 0;
-async function doGlobalSearch() {
+async function doGlobalSearch(page = 1) {
   const version = ++searchVersion;
   hideSuggestions();
   const q = document.getElementById('globalSearch').value.trim();
@@ -1142,7 +1142,7 @@ async function doGlobalSearch() {
     `).join('');
 
   try {
-    const res = await fetch(`/api/files?search=${encodeURIComponent(q)}`);
+    const res = await fetch(`/api/files?search=${encodeURIComponent(q)}&page=${page}`);
     let files = await res.json();
     // Respect Launch Gate: hide draft/unactivated B.Sc. programs from global search
     if (!window.__bscCsLive && Array.isArray(files)) {
@@ -1151,6 +1151,14 @@ async function doGlobalSearch() {
     if (version !== searchVersion) return;
     if (!res.ok || !Array.isArray(files)) throw Error();
     renderFileGrid(files, 'searchGrid');
+    for (const [label,target] of [['Previous',page-1],['Next',page+1]]) {
+      if(target<1 || (target>page && !res.headers.get('X-More'))) continue;
+      const button=document.createElement('button');
+      button.className='btn-ghost';
+      button.textContent=label;
+      button.onclick=()=>doGlobalSearch(target);
+      grid.append(button);
+    }
     if (!files.length) {
       const {suggest} = await import('/js/search-helper.js');
       const replacement = suggest(q, await loadConfigSafe());

@@ -338,7 +338,16 @@ router.get('/files', async (req, res) => {
       }
     }
 
-    const files = await File.find(query).sort({ isPinned: -1, uploadDate: -1 });
+    const cursor = File.find(query).sort({isPinned:-1,uploadDate:-1,_id:-1});
+    if (search && req.query.page) {
+      const page = Math.min(10000,Math.max(1,parseInt(req.query.page,10)||1));
+      cursor.skip((page-1)*50).limit(51);
+    }
+    const files = await cursor;
+    if (search && req.query.page && files.length>50) {
+      files.pop();
+      res.set('X-More','1');
+    }
     if (!files.length && search) {
       const metrics = require('../utils/insights');
       const label = metrics.cleanQuery(search);

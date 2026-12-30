@@ -19,11 +19,12 @@ test('omit contact details from aggregated missing-subject counts', () => {
 });
 
 test('pattern pages filter by syllabus, escape names and keep empty pages out of search', async t=>{
+  t.mock.method(File,'countDocuments',async()=>0);
   let docs=[];
   t.mock.method(File,'find',filter=>{
     if (filter.pattern) assert.equal(filter.pattern,'2025');
     assert.equal(filter.contentType,'regular');
-    return {sort(){return this;},lean:async()=>docs};
+    return {sort(){return this;},skip(){return this;},limit(){return this;},lean:async()=>docs};
   });
   const req={params:{pattern:'2025'}};
   const res={set(){},type(){return this;},send(value){this.html=value;}};
@@ -49,7 +50,8 @@ test('exam years never replace syllabus patterns or include other courses',()=>{
 });
 
 test('empty syllabus page suggests matching exam sessions separately', async t=>{
-  t.mock.method(File,'find',filter=>({sort(){return this;},lean:async()=>filter.pattern?[]:[
+  t.mock.method(File,'countDocuments',async()=>1);
+  t.mock.method(File,'find',filter=>({sort(){return this;},skip(){return this;},limit(){return this;},lean:async()=>filter.pattern?[]:[
     {originalName:'SE-2024-Nov-2025-6582-DSA'}, {originalName:'SE-2024-Nov-2024-6351-DSA'}
   ]}));
   const res={set(){},type(){return this;},send(value){this.html=value;}};

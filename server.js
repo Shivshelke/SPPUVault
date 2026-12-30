@@ -237,7 +237,11 @@ async function generateSeoDirectory() {
 
   try {
     const File = require('./models/File');
-    const allCombinations = await File.find({ contentType: 'regular', year: { $in: ['first', 'second', 'third', 'fourth'] } }, 'year branch subject').lean();
+    const allCombinations = await File.aggregate([
+      {$match:{contentType:'regular',year:{$in:['first','second','third','fourth']}}},
+      {$group:{_id:{year:'$year',branch:'$branch'}, subjects:{$addToSet:'$subject'}}},
+      {$project:{year:'$_id.year',branch:'$_id.branch',subjects:{$slice:['$subjects',20]}}}
+    ]);
 
     const grouped = {};
     allCombinations.forEach(f => {
@@ -253,9 +257,7 @@ async function generateSeoDirectory() {
       if (!grouped[yr].branches[br]) {
         grouped[yr].branches[br] = new Set();
       }
-      if (f.subject) {
-        grouped[yr].branches[br].add(f.subject);
-      }
+      for (const name of f.subjects) if(name) grouped[yr].branches[br].add(name);
     });
 
     let directoryHtml = `
@@ -380,12 +382,16 @@ app.get('/', ensureDbConnected, async (req, res) => {
       const File = require('./models/File');
       const [total, allFiles] = await Promise.all([
         File.countDocuments(),
-        File.find({ contentType: 'regular' }, 'year pattern originalName').lean()
+        File.aggregate([
+          {$match:{contentType:'regular'}},
+          {$group:{_id:{year:'$year',pattern:'$pattern',session:{$cond:[{$regexMatch:{input:{$ifNull:['$originalName','']},regex:/^(FE|SE|TE|BE)[-_ ](2019|2024|2025)[-_ ][A-Za-z]{3}[-_ ]20[0-9]{2}/}},{$substrCP:['$originalName',12,4]},null]}},originalName:{$first:'$originalName'},count:{$sum:1}}},
+          {$project:{year:'$_id.year',pattern:'$_id.pattern',originalName:1,count:1}}
+        ])
       ]);
       html = html.replace('<!-- catalog-links -->', catalogLinks(allFiles));
       const counts = { first: 0, second: 0, third: 0, fourth: 0 };
       allFiles.forEach(f => {
-        if (counts[f.year] !== undefined) counts[f.year]++;
+        if (counts[f.year] !== undefined) counts[f.year]+=f.count;
       });
       html = html.replace(
         /<span class="stat-num" id="statTotal">[\s\S]*?<\/span>/,
@@ -608,7 +614,7 @@ app.get('/sppu-pyq-drive-2024-pattern', ensureDbConnected, async (req, res) => {
     const File = require('./models/File');
     let html = getStaticFile('sppu-pyq-drive-2024-pattern.html');
 
-    const files = await File.find({ contentType: 'regular' })
+    const files = await File.find({ contentType: 'regular', pattern:{$ne:'2019'} })
       .sort({ isPinned: -1, uploadDate: -1 })
       .lean();
 
