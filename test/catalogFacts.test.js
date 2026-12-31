@@ -3,10 +3,11 @@ const assert = require('node:assert/strict');
 const {subjectFacts, isRevision} = require('../utils/catalogFacts');
 
 test('semester and course metadata require consistent evidence within the academic year', () => {
-  const a = {originalName:'Data Structures — Important Questions Micro (SE Computer, Sem III)',subjectCode:'PCC-201-COM'};
+  const a = {semester:'any',originalName:'Data Structures — Important Questions Micro (SE Computer, Sem III)',subjectCode:'PCC-201-COM'};
   assert.deepEqual(subjectFacts([a], 'second'), ['Semester 3','Subject code PCC-201-COM']);
   assert.deepEqual(subjectFacts([a,{semester:'4',subjectCode:'PCC-203-COM'}], 'second'), []);
   assert.deepEqual(subjectFacts([{semester:'III',subjectCode:'6582-236'}], 'first'), []);
+  assert.deepEqual(subjectFacts([{...a,semester:'4'}], 'second'), ['Subject code PCC-201-COM']);
   assert.equal(isRevision(a),true);
   assert.equal(isRevision({originalName:'MICRO — Maths II'}),true);
   assert.equal(isRevision({originalName:'SE-2024-Nov-2025-6582-236-Data-Structures-70M'}),false);
