@@ -57,17 +57,29 @@ export default {
     // Invalidate the previous day-long robots cache on rollout.
     const cacheUrl = new URL(url);
     if (['/robots.txt','/sitemap.xml','/'].includes(url.pathname) || CACHEABLE_PREFIXES.some(p=>url.pathname.startsWith(p)))
-      cacheUrl.searchParams.set('rules', 'catalog-v3');
+      cacheUrl.searchParams.set('rules', 'catalog-v4');
     const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
     const cached = await caches.default.match(cacheKey).catch(() => null);
     if (cached) {
       return cached;
     }
 
+    // A separate, longer-lived edge copy is only used on upstream failures.
+    const sitemap = url.pathname === '/sitemap.xml';
+    const lastGood = new Request(url.origin + '/sitemap.xml?backup=catalog-v4');
+    const recover = async () => {
+      const copy = await caches.default.match(lastGood).catch(() => null);
+      return new Response(copy ? copy.body : 'Sitemap temporarily unavailable', {
+        status: copy ? 200 : 503,
+        headers: copy ? {'Content-Type':'application/xml', 'Cache-Control':'no-store'}
+          : {'Retry-After':'60','Cache-Control':'no-store'}
+      });
+    };
     let response;
     try {
       response = await nodeHandler.fetch(request, env, ctx);
     } catch (error) {
+      if (sitemap) return recover();
       const backup = fallback.lookup(url.pathname);
       if (!backup) throw error;
       console.error('Public route failed', url.pathname, error.name);
@@ -75,9 +87,16 @@ export default {
         'Content-Type': backup.type, 'Cache-Control': 'no-store'
       } });
     }
+    if (sitemap && response.status >= 500) return recover();
     if (response && response.status === 200) {
       const cc = response.headers.get('cache-control') || '';
       if (cc.includes('public') && !response.headers.has('set-cookie') && !/private|no-store/i.test(cc)) {
+        if (sitemap && /xml/i.test(response.headers.get('content-type') || '')) {
+          const copy = new Response(response.clone().body, {headers:{
+            'Content-Type':'application/xml','Cache-Control':'public, max-age=86400'
+          }});
+          ctx.waitUntil(caches.default.put(lastGood, copy).catch(err => console.warn('Sitemap backup unavailable', err.name)));
+        }
         ctx.waitUntil(caches.default.put(cacheKey, response.clone()).catch(err => console.warn('Cache write failed', err.name)));
       }
     }

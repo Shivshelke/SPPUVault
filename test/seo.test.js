@@ -13,7 +13,16 @@ test('catalog and sitemap share the same published papers', async t => {
     .map((f,i) => ({...f, _id:i, contentType:'regular'}));
   t.mock.method(db,'connectDB',async()=>{});
   t.mock.method(require('../models/CategoryConfig'),'findOne',async()=>null);
-  t.mock.method(require('../models/Product'),'find',()=>({lean:async()=>[]}));
+  const Product = require('../models/Product');
+  const product = {year:'third',branch,subject:ai.subject,pattern:'2019',isPublished:true,
+    _id:'123',slug:'ai-notes',title:'AI notes',contentType:'notes'};
+  let fail = false;
+  t.mock.method(Product,'find',()=>({sort(){return this;},lean:async()=>{
+    if (fail) throw new Error('inventory unavailable');
+    return [product];
+  }}));
+  t.mock.method(Product,'countDocuments',async()=>1);
+  t.mock.method(File,'countDocuments',async filter=>(await File.find(filter).lean()).length);
   t.mock.method(File,'distinct',async key=>docs.map(f=>f[key]));
   t.mock.method(File,'find',q=>({
     sort(){return this;},
@@ -30,6 +39,7 @@ test('catalog and sitemap share the same published papers', async t => {
   assert.equal(redirect.status,301);
   assert.equal(redirect.headers.get('location'),'/second-year-mechanical-engineering/universal-human-values');
   const html = await (await get(path)).text();
+  assert.match(html,/id="premiumRelated"[^]*?<a href="\/product\?id=ai-notes">AI notes<\/a>/);
   assert.equal(html.split('id="seo-crawler-content"').length,2);
   assert.match(html,/1 exam paper\. Apr 2024/);
   docs.push({...ai, contentType:'regular', _id:77, originalName:'Important Questions Micro', downloadGate:{enabled:true}});
@@ -55,6 +65,10 @@ test('catalog and sitemap share the same published papers', async t => {
   assert.equal((await get(subject.replace('sem-3','sem-2'))).status,404);
   const sitemap = async()=> (await get('/sitemap.xml')).text();
   const xml = await sitemap();
+  assert.match(xml,/product\?id=ai-notes/);
+  fail = true;
+  assert.equal((await get('/sitemap.xml')).status,503);
+  fail = false;
   assert.ok(xml.includes(subject) && xml.includes(path));
   assert.match(await (await get(subject)).text(),/name="robots" content="index, follow"/);
   docs.pop();

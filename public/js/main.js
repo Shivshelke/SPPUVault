@@ -252,7 +252,7 @@ async function init() {
 
   // Load Stats independently
   if (!/^\d+$/.test(document.getElementById('statTotal')?.textContent.trim() || '') ||
-      !document.getElementById('count-first')?.textContent.includes('papers')) fetch('/api/stats')
+      !document.getElementById('count-first')?.textContent.includes('papers')) fetch('/api/stats?scope=exams')
     .then(r => r.json())
     .then(stats => {
       if (document.getElementById('statTotal') && typeof stats.total !== 'undefined') {

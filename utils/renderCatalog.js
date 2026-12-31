@@ -10,8 +10,9 @@ module.exports = function renderCatalog({
   const course = [yearName, branch === 'FE' ? '' : branch].filter(Boolean).join(' ');
   const label = [subject, course].filter(Boolean).join(' — ');
   // Revision sheets share the regular catalog with past exam PDFs.
-  const isRevision = f => /\b(?:important questions micro|revision notes|micro notes)\b/i.test(f.originalName || '') ||
-    /^micro\s*•/i.test(f.originalName || '');
+  const {isRevision, subjectFacts} = require('./catalogFacts');
+  const facts = subject && codes.length === 1 ? subjectFacts(files, year) : [];
+  const productPaths = materials.map(p => '/product?id=' + encodeURIComponent(p.slug || p._id));
   const papers = files.filter(f => !isRevision(f));
   const notes = files.length - papers.length;
   const title = [!subject && (!branch || branch === 'FE') ? label + ' Engineering Question Papers' : label, papers.length ? 'SPPU PYQ' : 'SPPU revision notes', syllabus].filter(Boolean).join(' | ');
@@ -32,7 +33,10 @@ module.exports = function renderCatalog({
   const refs = subject ? [...new Set(papers.map(f =>
     /^(?:FE|SE|TE|BE)-20\d{2}-[a-z]{3}-20\d{2}-(\d{4}-\d{2,4})(?=-)/i.exec(f.originalName || '')?.[1]
   ).filter(Boolean))] : [];
-  const searchDescription = refs.length ? description + ' Paper ref. ' + refs.slice(0, 3).join(', ') + '.' : description;
+  const details = refs.length ? description + ' Paper ref. ' + refs.slice(0, 3).join(', ') + '.' : description;
+  const searchDescription = [details, ...facts, subject && papers.length && 'Free PYQs without login',
+    subject && materials.length && 'Related premium study materials'].filter(Boolean).join(' · ');
+  const relatedLinks = [...related.map(r => r.path), ...productPaths].map(path => base + path);
   const faq = [
     [`Which syllabus patterns are available for ${label}?`, syllabus || 'Check the syllabus printed on each paper.'],
     [`Which resources are available for ${label}?`, `The archive lists ${count}. ${summary || 'Choose a PDF to view its details.'}`]
@@ -44,7 +48,7 @@ module.exports = function renderCatalog({
       { '@type': 'CollectionPage', url, name: title, description: searchDescription, about: label,
         ...(subject && { mainEntity: { '@type': 'ItemList', numberOfItems: files.length,
           itemListElement: files.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.originalName || subject })) } }),
-        ...(related.length && { relatedLink: related.map(({path}) => base + path) }),
+        ...(relatedLinks.length && { relatedLink: relatedLinks }),
         isPartOf: { '@id': base + '/#website' } },
       { '@type': 'FAQPage', '@id': url + '#faq', mainEntity: faq.map(([name, text]) => ({
         '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text }
@@ -80,7 +84,7 @@ module.exports = function renderCatalog({
     <nav aria-label="Breadcrumb">${parents} / ${esc(subject || course)}</nav>
     <h2 style="font-size:2rem;margin-bottom:1rem;color:var(--accent)">${esc(label)}</h2>
     <p>${esc(description)}</p>
-    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>${resources}${siblings}
+    <ul style="padding-left:1.5rem;overflow-wrap:anywhere">${rows.join('')}</ul>${subject && resources ? '<noscript>' + resources + '</noscript>' : resources}${siblings}
   </div>`;
   const meta = {
     title, description: searchDescription, 'og:title': title, 'twitter:title': title,
@@ -88,6 +92,12 @@ module.exports = function renderCatalog({
     'og:url': url, 'twitter:url': url, 'og:image:alt': title, 'twitter:image:alt': title,
     keywords: [subject, course, 'SPPU PYQ', ...codes.map(c => c + ' Pattern question papers')].filter(Boolean).join(', ')
   };
+  // Reuse the existing grid. The client replaces these anchors with the same golden cards.
+  if (subject && materials.length) {
+    const anchors = materials.map((p,i) => `<a href="${productPaths[i]}">${esc(p.title)}</a>`).join('');
+    template = template.replace(/(<section id="premiumRelated"[^>]*>\s*<h3>[^<]*<\/h3>\s*<div [^>]*>)/,
+      (_, grid) => grid + anchors);
+  }
   return template
     .replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`)
     .replace(/(<meta (?:name|property)="([^"]+)"\s+content=")[^"]*"/g,

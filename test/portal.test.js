@@ -10,12 +10,15 @@ test('public pages survive missing database and API reports unavailability', asy
   t.after(() => server.close());
   await require('node:events').once(server, 'listening');
   const get = path => fetch('http://127.0.0.1:' + server.address().port + path);
-  for (const path of ['/', '/sppu-pyq-drive-2024-pattern', '/sitemap.xml']) {
+  for (const path of ['/', '/sppu-pyq-drive-2024-pattern']) {
     const response = await get(path);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');
-    assert.match(await response.text(), path.endsWith('xml') ? /<urlset .*<loc>https:\/\/sppupyq.live\/articles<\/loc>.*<\/urlset>/s : /<h1/);
+    assert.match(await response.text(), /<h1/);
   }
+  const unavailable = await get('/sitemap.xml');
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
   assert.equal((await get('/api/config')).status, 503);
 });
 

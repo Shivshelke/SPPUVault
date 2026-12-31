@@ -25,6 +25,7 @@ if (typeof require !== 'undefined' && require.main === module) {
 
 // Middleware to ensure DB is connected for database-reliant routes
 const fallback = require('./utils/publicFallback');
+const {examFilter} = require('./utils/catalogFacts');
 const renderCatalog = require('./utils/renderCatalog');
 const { catalogLinks, examYear, pageSize, archivePath } = require('./utils/catalog');
 const ensureDbConnected = async (req, res, next) => {
@@ -260,21 +261,19 @@ app.get('/', ensureDbConnected, async (req, res) => {
     // SSR real paper counts into homepage so non-JS crawlers see real counts (no "0 papers" or skeleton jump)
     try {
       const File = require('./models/File');
-      const [total, allFiles] = await Promise.all([
-        File.countDocuments(),
-        File.aggregate([
-          {$match:{contentType:'regular'}},
+      const allFiles = await File.aggregate([
+          {$match:examFilter},
           {$group:{_id:{year:'$year',pattern:'$pattern',session:{$cond:[{$regexMatch:{input:{$ifNull:['$originalName','']},regex:/^(FE|SE|TE|BE)[-_ ](2019|2024|2025)[-_ ][A-Za-z]{3}[-_ ]20[0-9]{2}/}},{$substrCP:['$originalName',12,4]},null]}},originalName:{$first:'$originalName'},count:{$sum:1}}},
           {$project:{year:'$_id.year',pattern:'$_id.pattern',originalName:1,count:1}}
-        ])
-      ]);
+        ]);
+      const total = allFiles.reduce((sum, row) => sum + row.count, 0);
       html = html.replace('<!-- catalog-links -->', catalogLinks(allFiles, false));
       const counts = { first: 0, second: 0, third: 0, fourth: 0 };
       allFiles.forEach(f => {
         if (counts[f.year] !== undefined) counts[f.year]+=f.count;
       });
       html = html.replace(
-        /<span class="stat-num" id="statTotal">[\s\S]*?<\/span>/,
+        /<span class="stat-num" id="statTotal"><span class="skeleton"[^>]*><\/span><\/span>/,
         `<span class="stat-num" id="statTotal">${total}</span>`
       );
       ['first', 'second', 'third', 'fourth'].forEach(yr => {
@@ -700,6 +699,14 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
   try {
     const base = getSiteBaseUrl(req);
     const File = require('./models/File');
+    // Never publish an incomplete cursor as a successful sitemap.
+    async function inventory(model, filter, fields) {
+      const [rows, count] = await Promise.all([
+        model.find(filter, fields).lean(), model.countDocuments(filter)
+      ]);
+      if (rows.length !== count) throw new Error('Sitemap inventory changed during generation');
+      return rows;
+    }
     const urlsMap = new Map(); // url -> { lastmod, priority }
     const addUrl = (u, priority = '0.7', lastmod = null) => {
       u = u.replace('/second-year-aiml-engineering/data-structures-algoriths', '/second-year-aiml-engineering/data-structures-algorithms');
@@ -723,7 +730,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     addUrl(`${base}/sppu-m2-pyq`, '0.8');
     addUrl(`${base}/bsc`, '0.8');
     for (const prog of getLiveBscPrograms()) {
-      const papers = await File.find({ year: prog.yearKey, contentType: 'regular', pattern: '2024' }, 'branch semester subject uploadDate').lean();
+      const papers = await inventory(File, { year: prog.yearKey, contentType: 'regular', pattern: '2024' }, 'branch semester subject uploadDate');
       if (!evaluateBscLaunchGate(prog, papers).eligible) continue;
       addUrl(`${base}/bsc/${prog.slug}`, '0.8');
       for (const paper of papers) {
@@ -749,7 +756,8 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     // Add Year & Branch catalog pages (skip empty subject shells to save crawl budget)
     const yearOrder = ['first', 'second', 'third', 'fourth'];
     // Populate Engineering Subject URLs only where actual files exist in DB (with real lastmod from uploadDate)
-    const files = await File.find({ contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate pattern originalName').lean();
+    const files = await inventory(File, { contentType: 'regular', year: { $in: yearOrder } }, 'year branch subject uploadDate pattern originalName');
+    if (!files.length) throw new Error('Empty engineering inventory');
     const archiveCounts = new Map();
     const addArchive = (path, lm) => {
       const count = (archiveCounts.get(path) || 0) + 1;
@@ -782,18 +790,18 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
 
     addUrl(base + '/marketplace', '0.7');
     // Populate published Marketplace Products into sitemap
-    try {
+    {
       const Product = require('./models/Product');
-      const marketplaceProducts = await Product.find({ isPublished: true }, '_id slug updatedAt createdAt').lean();
+      const marketplaceProducts = await inventory(Product, { isPublished: true }, '_id slug updatedAt createdAt');
       marketplaceProducts.forEach(prod => {
-        const prodIdentifier = prod.slug || prod._id;
+        const prodIdentifier = publicProduct(prod).slug;
         if (prodIdentifier) {
           const dt = prod.updatedAt || prod.createdAt;
           const lm = dt ? new Date(dt).toISOString().split('T')[0] : null;
           addUrl(`${base}/product?id=${encodeURIComponent(prodIdentifier)}`, '0.5', lm);
         }
       });
-    } catch (_) {}
+    }
 
     const cleanedEntries = Array.from(urlsMap.entries());
 
@@ -950,7 +958,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         query.subject = subjectFilter(year, formattedBranch, formattedSubject);
       }
 
-      const fields = subjectSlug ? 'branch subject subjectCode pattern session originalName examType downloadGate.enabled' : 'branch subject pattern originalName';
+      const fields = subjectSlug ? 'year branch subject semester subjectCode pattern session originalName examType downloadGate.enabled' : 'branch subject pattern originalName';
       files = await File.find(query, fields).sort({ isPinned: -1, uploadDate: -1 }).lean();
       console.log('[Catalog] 3. Files fetched:', files.length);
     } catch (dbErr) {
@@ -960,13 +968,24 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     if (!files.length) return res.status(404).send(getStaticFile('404.html'));
     if (req.path !== canonicalPath) return res.redirect(301, canonicalPath);
 
-    // Public product links on branch pages do not depend on marketplace sign-in.
+    // Only published public metadata, matched with the same rules as the client API.
     let materials = [];
-    if (formattedBranch && !formattedSubject) {
+    if (formattedBranch) {
       try {
-        materials = await require('./models/Product').find({
-          isPublished: true, year, branch: formattedBranch
-        }, 'slug title').lean();
+        const Product = require('./models/Product');
+        const filter = {isPublished: true, year, branch: formattedBranch};
+        if (!formattedSubject) {
+          materials = await Product.find(filter, 'slug title').lean();
+        } else {
+          if (year === 'first') delete filter.branch;
+          const products = await Product.find(filter,
+            'title slug description year branch pattern subject contentType price isPublished').sort({createdAt:-1}).lean();
+          const {related: match} = require('./utils/marketSeo');
+          const patterns = new Set(files.map(f => String(f.pattern)));
+          materials = [...patterns].flatMap(pattern => match(products, files, {
+            year, branch: formattedBranch, subject: formattedSubject, pattern
+          }));
+        }
       } catch (err) {
         console.warn('Related materials unavailable', err.message);
       }

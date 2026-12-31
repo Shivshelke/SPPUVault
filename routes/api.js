@@ -411,6 +411,16 @@ let lastStatsTime = 0;
 // GET /api/stats
 router.get('/stats', async (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  if (req.query.scope === 'exams') {
+    try {
+      const {examFilter} = require('../utils/catalogFacts');
+      const rows = await File.aggregate([{$match:examFilter}, {$group:{_id:'$year', count:{$sum:1}}}]);
+      return res.json({total:rows.reduce((sum,row) => sum + row.count, 0),
+        byYear:Object.fromEntries(rows.map(row => [row._id,row.count]))});
+    } catch {
+      return res.status(503).json({error:'Counts unavailable'});
+    }
+  }
   if (cachedStats && (Date.now() - lastStatsTime < 1000 * 15)) {
     return res.json(cachedStats);
   }
