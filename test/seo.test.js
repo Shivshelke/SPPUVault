@@ -39,7 +39,7 @@ test('catalog and sitemap share the same published papers', async t => {
   assert.equal(redirect.status,301);
   assert.equal(redirect.headers.get('location'),'/second-year-mechanical-engineering/universal-human-values');
   const html = await (await get(path)).text();
-  assert.doesNotMatch(html,/product\?id=ai-notes/);
+  assert.match(html,/product\?id=ai-notes/);
   assert.match(html,/id="premiumRelated"[^]*?<a href="\/product\?id=ai-micro">AI Micro<\/a>/);
   assert.equal(html.split('id="seo-crawler-content"').length,2);
   assert.match(html,/1 exam paper\. Apr 2024/);

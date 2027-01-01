@@ -790,21 +790,26 @@ let relatedCards = [];
 function placeRelatedCards() {
   const grid = document.getElementById('fileGrid');
   grid.querySelectorAll(':scope > .paper-premium').forEach(card => card.remove());
+  const section = document.getElementById('premiumRelated');
+  const remaining = [];
   const replaced = new Set(relatedCards.flatMap(item => item.linkedFileIds));
   const papers = [...grid.querySelectorAll(':scope > .file-card:not(.skeleton-card)')];
   const free = papers.filter(p => !replaced.has(p.dataset.fileId));
-  let index = 0;
-  for (const {card, linkedFileIds} of relatedCards) {
-    const existing = papers.filter(p => linkedFileIds.includes(p.dataset.fileId));
-    if (linkedFileIds.length && !existing.length) continue;
-    // Preserve existing product access even on short lists, without repeating its pinned link.
-    const slot = 1 + 3 * index;
-    if (!existing.length && (!free.length || (index && slot >= free.length))) continue;
-    existing.forEach(p => p.remove());
-    if (free[slot]) free[slot].after(card);
-    else grid.append(card);
-    index++;
+  for (const paper of papers) {
+    if (replaced.has(paper.dataset.fileId)) paper.remove();
   }
+  let inlineCount = 0;
+  for (const {card, inlineEligible} of relatedCards) {
+    const slot = free.length === 1 && !inlineCount ? 0 : 1 + 3 * inlineCount;
+    if (inlineEligible && inlineCount < 3 && free[slot]) {
+      free[slot].after(card);
+      inlineCount++;
+    } else {
+      remaining.push(card);
+    }
+  }
+  section.querySelector('div').replaceChildren(...remaining);
+  section.hidden = !remaining.length;
 }
 
 async function showRelated(params, request) {
@@ -817,7 +822,6 @@ async function showRelated(params, request) {
     const seenIds = new Set();
     const seenLinks = new Set();
     relatedCards = products.filter(p => {
-      if (!['micro','imp'].includes(p.contentType) || /\b(notes?|solutions?|solved)\b/i.test(p.title)) return false;
       const title = p.title?.trim().toLowerCase();
       const link = p.slug || p._id;
       if (!title || !p._id || seenIds.has(p._id) || seenLinks.has(link) || seenTitles.has(title)) return false;
@@ -825,7 +829,7 @@ async function showRelated(params, request) {
       seenIds.add(p._id);
       seenLinks.add(link);
       return true;
-    }).slice(0,4).map(p => {
+    }).map(p => {
       const link = document.createElement('a');
       link.href = '/product?id=' + encodeURIComponent(p.slug || p._id);
       link.className = 'paper-premium';
@@ -835,7 +839,7 @@ async function showRelated(params, request) {
       link.querySelector('small').textContent = 'PREMIUM · ' + label[p.contentType];
       link.querySelector('strong').textContent = p.title;
       link.querySelector('b').textContent = '₹' + p.price + ' · View details →';
-      return {card: link, linkedFileIds: p.linkedFileIds || []};
+      return {card: link, inlineEligible: p.inlineEligible === true, linkedFileIds: p.linkedFileIds || []};
     });
     placeRelatedCards();
   } catch { /* Optional recommendations never block free papers. */ }
@@ -846,6 +850,7 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
   relatedCards = [];
   allFiles = [];
   document.getElementById('localSearch').value = '';
+  document.getElementById('premiumRelated').hidden = true;
   document.querySelector('#premiumRelated div').replaceChildren();
   const seoPath = currentYear === 'first'
     ? getSeoUrl(currentYear, 'FE', subject)
@@ -991,6 +996,7 @@ function renderFileGrid(files, gridId) {
         <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 1rem; max-width: 300px; margin-left: auto; margin-right: auto;">We're constantly adding new study materials. Can't find what you need?</p>
         <button class="btn-primary" onclick="document.getElementById('feedback').scrollIntoView({behavior: 'smooth'})" style="padding: 0.8rem 2rem; border-radius: 30px; font-weight: 600; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);">Request This Paper</button>
       </div>`;
+    if (gridId === 'fileGrid') placeRelatedCards();
     return;
   }
 

@@ -1017,7 +1017,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
           if (year === 'first') delete filter.branch;
           const products = await Product.find(filter,
             'title slug description year branch pattern subject contentType price isPublished').sort({createdAt:-1}).lean();
-          const {inlineMaterials: match} = require('./utils/marketSeo');
+          const {subjectMaterials: match} = require('./utils/marketSeo');
           const patterns = new Set(files.map(f => String(f.pattern)));
           materials = [...patterns].flatMap(pattern => match(products, files, {
             year, branch: formattedBranch, subject: formattedSubject, pattern

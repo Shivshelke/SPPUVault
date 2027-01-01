@@ -55,7 +55,7 @@ test('all years allow subject uploads with matching pattern and avoid ambiguous 
 });
 
 test('subject cards keep one final Micro edition and exclude notes and solutions across years', () => {
-  const {inlineMaterials,years} = require('../utils/marketSeo');
+  const {subjectMaterials,years} = require('../utils/marketSeo');
   for (const year of Object.keys(years)) {
     const course = {...file,year};
     const micro = {...p,year,title:'Calculus Important Questions',contentType:'micro',price:59};
@@ -63,9 +63,19 @@ test('subject cards keep one final Micro edition and exclude notes and solutions
     const files = [course,{...course,_id:'old',url:'/product?id=abc'},
       {...course,_id:'newlink',url:'https://sppupyq.live/product?id=final-copy'},
       {...course,_id:'external',url:'https://example.com/product?id=abc'}];
-    const items = inlineMaterials([micro,final,final,{...p,year},
+    const items = subjectMaterials([micro,final,final,{...p,year},
       {...micro,_id:'n',contentType:'notes'}, {...micro,_id:'s',title:'Calculus PYQ Solutions'},
       {...micro,_id:'other',pattern:'2019',title:'Other edition'}],files,course);
-    assert.deepEqual(items.map(x=>[x._id,x.price,x.linkedFileIds]),[['new',59,['old','newlink']]]);
+    assert.deepEqual(items.filter(x=>x.inlineEligible).map(x=>[x._id,x.price,x.linkedFileIds]),[['new',59,['old','newlink']]]);
   }
+});
+
+test('subject section includes all eligible editions beyond four and keeps notes and solutions below', () => {
+  const {subjectMaterials} = require('../utils/marketSeo');
+  const items = ['notes','solved','micro','imp','revision','subject-pack','pyq'].map((contentType,i) =>
+    ({...p,_id:String(i),pattern:'2024',contentType,title:'Calculus '+contentType}));
+  const result = subjectMaterials([...items,...items],[file],file);
+  assert.equal(result.length,items.length);
+  assert.deepEqual(result.filter(x=>x.inlineEligible).map(x=>x.contentType),['micro','imp']);
+  assert.doesNotMatch(JSON.stringify(result),/pdfUrl|premiumKey|example.org/);
 });

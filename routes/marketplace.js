@@ -31,7 +31,7 @@ async function createRazorpayOrder(options) {
   return data;
 }
 
-const {publicProduct, inlineMaterials, years} = require('../utils/marketSeo');
+const {publicProduct, subjectMaterials, years} = require('../utils/marketSeo');
 const {ObjectId} = require('../utils/db');
 router.get('/preview/:id', async (req,res) => {
   if (!ObjectId.isValid(req.params.id)) return res.sendStatus(404);
@@ -56,7 +56,7 @@ router.get('/related', async (req,res) => {
     if (!files.length) return res.json([]);
     const products = await Product.find({...course,isPublished:true},
       'title slug description year branch pattern subject contentType price isPublished').sort({createdAt:-1});
-    res.json(inlineMaterials(products,files,{year,branch,subject,pattern}));
+    res.json(subjectMaterials(products,files,{year,branch,subject,pattern}));
   } catch { res.status(503).json([]); }
 });
 
