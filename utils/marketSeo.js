@@ -20,12 +20,40 @@ const {primary} = require('./subjects');
 const normalize = s => String(s || '').toLowerCase().replace(/[-–—\s]+/g,' ').trim();
 const types = ['solved','notes','micro','imp','pyq','subject-pack','revision'];
 
+// Catalog spellings are scoped to the audited SE branch. Never alias DS and DSA globally.
+const subjectAliases = new Map([
+  ['Electronics & Telecommunication', 'Electronics Circuits', 'Electronics Circuit'],
+  ['Artificial Intelligence and Machine Learning', 'Foundations of Artificial Intelligence', 'Foundation of Artificial Intelligence'],
+  ['Electronics and Computer Engineering', 'Statistical Data Analysis and Visualisation', 'Statistical Data Analysis and Visualization'],
+  ['Electronics and Computer Engineering', 'Analog and Digital Electronic Circuits', 'Analog and Digital Electronics Circuits'],
+  ...['Automobile Engineering', 'Mechanical Engineering', 'Artificial Intelligence and Machine Learning']
+    .map(branch => [branch, 'Universal Human Values and Professional Ethics', 'Universal Human Values'])
+].map(([branch, from, to]) => [normalize(branch) + ':' + normalize(from), to]));
+
+function displayMaterial(p) {
+  // Verified against Q1 of 6581-2406 (60 marks) and 6582-236, respectively.
+  if (p.contentType === 'solved' && p.year === 'first' && p.title === 'Basic Electronics Engineering' &&
+      String(p._id) === '6b00b7c665f5171db598ff69') {
+    return {...p, title: p.title + ' – Solved Paper (Oct 2025, 60 Marks)'};
+  }
+  if (p.contentType === 'solved' && p.year === 'second' && p.branch === 'Computer Engineering' &&
+      String(p._id) === '6b015a7ba57c6fed38868986' && p.title === 'Data Structures and Algorithms – Solved Paper (Nov 2025)') {
+    return {...p, subject: 'Data Structures'};
+  }
+  const title = p.title?.replace(/^Universal Human ValuesUniversal Human Values/i, 'Universal Human Values');
+  return title === p.title ? p : {...p, title};
+}
+
 function productSubject(p) {
   // Older records have no subject, or merge both FE mathematics courses.
   const name = (p.title || '').split(/\s*[-–—]\s*(?:solved paper|important questions|most probable questions|handwritten notes)\b/i)[0]
     .replace(/\s+[- ]*final$/i,'').trim();
   if (normalize(p.subject) === 'engineering mathematics' && /^engineering mathematics i{1,3}$/.test(normalize(name))) return name;
-  return p.subject || name;
+  const subject = p.subject || name;
+  if (p.year !== 'second') return subject;
+  if (['Power System Engineering', 'Thermal Engineering'].includes(subject) &&
+      normalize(name) === normalize(subject + '-I')) return name;
+  return subjectAliases.get(normalize(p.branch) + ':' + normalize(subject)) || subject;
 }
 
 function related(products, files, {year,branch,subject,pattern}, limit = 4) {
@@ -59,26 +87,40 @@ function related(products, files, {year,branch,subject,pattern}, limit = 4) {
 }
 function subjectMaterials(products, files, course) {
   const links = new Map();
+  const gatedTitles = new Set();
+  const microKey = title => normalize(title).replace(/\bmicro\b/g, '').replace(/\s+/g, ' ').trim();
   for (const f of files) {
-    if (!f.url || f.downloadGate?.enabled || String(f.pattern) !== course.pattern) continue;
+    if (String(f.pattern) !== course.pattern || f.year !== course.year ||
+        (course.year !== 'first' && normalize(f.branch) !== normalize(course.branch)) ||
+        normalize(f.subject) !== normalize(course.subject)) continue;
+    if (f.downloadGate?.enabled) {
+      // Preserve the original unlock action. Do not expose a gated destination.
+      if (/\bmicro\b/i.test(f.originalName)) gatedTitles.add(microKey(f.originalName));
+      continue;
+    }
+    if (!f.url) continue;
     try {
       const url = new URL(f.url, 'https://sppupyq.live');
-      if (url.origin === 'https://sppupyq.live' && url.pathname === '/product') {
+      if (url.origin === 'https://sppupyq.live' && /^\/product(?:\.html)?\/?$/i.test(url.pathname)) {
         links.set(String(f._id), url.searchParams.get('id'));
       }
     } catch { /* Unrecognized links remain regular file cards. */ }
   }
   const editions = new Map();
-  for (const p of related(products, files, course, Infinity)) {
-    const key = p.contentType + ":" + normalize(p.title.replace(/\s*[-–—]\s*final\s*$/i, ''));
+  for (const p of related(products.map(displayMaterial), files, course, Infinity)) {
+    const title = normalize(p.title);
+    const edition = p.contentType === 'micro' ? title.replace(/\s+final(?= (?:most probable|important) questions|$)/i, '') : title;
+    const key = p.contentType + ':' + edition;
     const previous = editions.get(key);
     const linkedFileIds = previous?.linkedFileIds || [];
     for (const [fileId, id] of links) {
       if (id === p._id || id === p.slug) linkedFileIds.push(fileId);
     }
-    if (!previous || /[-–—]\s*final\s*$/i.test(p.title)) editions.set(key, {...p, linkedFileIds});
+    if (!previous || title !== edition) editions.set(key, {...p, linkedFileIds});
   }
-  return [...editions.values()].map(p => ({
+  return [...editions.values()].filter(p =>
+    p.contentType !== 'micro' || !gatedTitles.has(microKey(p.title))
+  ).map(p => ({
     ...p, inlineEligible: ['micro','imp'].includes(p.contentType) &&
       !/\b(notes?|solutions?|solved)\b/i.test(p.title)
   }));

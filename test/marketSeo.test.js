@@ -79,3 +79,38 @@ test('subject section includes all eligible editions beyond four and keeps notes
   assert.deepEqual(result.filter(x=>x.inlineEligible).map(x=>x.contentType),['micro','imp']);
   assert.doesNotMatch(JSON.stringify(result),/pdfUrl|premiumKey|example.org/);
 });
+
+test('legacy pinned links and Final variants share a single golden card', () => {
+  const {subjectMaterials} = require('../utils/marketSeo');
+  const micro = {...p, contentType:'micro', title:'Calculus — Most Probable Questions Micro'};
+  const final = {...micro, _id:'latest', slug:'new-edition', title:'- Calculus -Final— Most Probable Questions Micro'};
+  const files = [file, {...file,_id:'1',url:'/product?id=abc'},
+    {...file,_id:'2',url:'https://sppupyq.live/product.html?id=new-edition'},
+    {...file,_id:'3',url:'https://elsewhere.example/product.html?id=new-edition'}];
+  for (const products of [[micro,final],[final,micro]]) {
+    const result = subjectMaterials(products,files,file);
+    assert.equal(result.length,1);
+    assert.equal(result[0]._id,'latest');
+    assert.deepEqual(result[0].linkedFileIds.sort(),['1','2']);
+  }
+});
+
+test('matching gated Micro keeps its unlock flow without suppressing distinct paid products', () => {
+  const {subjectMaterials} = require('../utils/marketSeo');
+  const gated = {...file,originalName:'MICRO — Calculus — Important Questions',downloadGate:{enabled:true,type:'whatsapp'}};
+  const micro = {...p,contentType:'micro',title:'Calculus — Important Questions Micro'};
+  const other = {...micro,_id:'other',title:'Calculus — Important Questions Micro (Unit 2)'};
+  const result = subjectMaterials([micro,other],[file,gated],file);
+  assert.deepEqual(result.map(x=>x._id),['other']);
+  assert.deepEqual(result[0].linkedFileIds,[]);
+});
+
+test('catalog aliases stay scoped to the correct SE branch and pattern', () => {
+  const {subjectMaterials} = require('../utils/marketSeo');
+  const course = {...file,branch:'Electronics & Telecommunication',subject:'Electronics Circuit'};
+  const notes = {...p,subject:undefined,branch:course.branch,title:'Electronics Circuits — Handwritten Notes',contentType:'notes',pattern:'2024'};
+  assert.equal(subjectMaterials([notes],[course],course).length,1);
+  assert.equal(subjectMaterials([{...notes,pattern:'2019'}],[course],course).length,0);
+  const other = {...course,branch:'Computer Engineering'};
+  assert.equal(subjectMaterials([{...notes,branch:other.branch}],[other],other).length,0);
+});
