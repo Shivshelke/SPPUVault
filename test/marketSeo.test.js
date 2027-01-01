@@ -53,3 +53,19 @@ test('all years allow subject uploads with matching pattern and avoid ambiguous 
     assert.deepEqual(related([{...notes,isPublished:false}],[f],f),[]);
   }
 });
+
+test('subject cards keep one final Micro edition and exclude notes and solutions across years', () => {
+  const {inlineMaterials,years} = require('../utils/marketSeo');
+  for (const year of Object.keys(years)) {
+    const course = {...file,year};
+    const micro = {...p,year,title:'Calculus Important Questions',contentType:'micro',price:59};
+    const final = {...micro,_id:'new',slug:'final-copy',title:micro.title+' — Final'};
+    const files = [course,{...course,_id:'old',url:'/product?id=abc'},
+      {...course,_id:'newlink',url:'https://sppupyq.live/product?id=final-copy'},
+      {...course,_id:'external',url:'https://example.com/product?id=abc'}];
+    const items = inlineMaterials([micro,final,final,{...p,year},
+      {...micro,_id:'n',contentType:'notes'}, {...micro,_id:'s',title:'Calculus PYQ Solutions'},
+      {...micro,_id:'other',pattern:'2019',title:'Other edition'}],files,course);
+    assert.deepEqual(items.map(x=>[x._id,x.price,x.linkedFileIds]),[['new',59,['old','newlink']]]);
+  }
+});

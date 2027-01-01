@@ -174,6 +174,10 @@
     .paper-premium small { background:#ffedbd; color:#805609; font-weight:700; font-size:.66rem; border-radius:5px; padding:3px 7px; letter-spacing:.06em; }
     .paper-premium b { color:var(--accent); font-size:.84rem; }
     @media (max-width:600px) { .paper-premium { padding-right:38px; } }
+    #fileGrid .paper-premium { min-width:0; padding:20px; grid-template-columns:clamp(58px,6vw,88px) minmax(0,1fr); overflow-wrap:anywhere; }
+    #fileGrid .paper-premium img { width:100%; height:auto; aspect-ratio:3/4; }
+    #fileGrid .paper-premium strong { margin:10px 0 14px; }
+    #fileGrid .paper-premium small { display:inline-block; }
     .paper-premium:hover { border-color:#bb8f37; }
     [data-theme="dark"] .paper-premium { background:#241f19; color:#fffaf0; }
   </style>
@@ -1372,7 +1376,7 @@
   </div>
 
   <script defer src="/js/library.js"></script>
-  <script src="/js/main.js?v=25.2" defer></script>
+  <script src="/js/main.js?v=25.3" defer></script>
   <script defer src="/js/ads.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

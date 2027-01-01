@@ -785,14 +785,47 @@ function buildSubjectTags(subjects, isGrouped = false, papers = []) {
 
 // ── Subject selection ─────────────────────────────────────────────────────────
 let relatedRequest = 0;
+let relatedCards = [];
+
+function placeRelatedCards() {
+  const grid = document.getElementById('fileGrid');
+  grid.querySelectorAll(':scope > .paper-premium').forEach(card => card.remove());
+  const replaced = new Set(relatedCards.flatMap(item => item.linkedFileIds));
+  const papers = [...grid.querySelectorAll(':scope > .file-card:not(.skeleton-card)')];
+  const free = papers.filter(p => !replaced.has(p.dataset.fileId));
+  let index = 0;
+  for (const {card, linkedFileIds} of relatedCards) {
+    const existing = papers.filter(p => linkedFileIds.includes(p.dataset.fileId));
+    if (linkedFileIds.length && !existing.length) continue;
+    // Preserve existing product access even on short lists, without repeating its pinned link.
+    const slot = 1 + 3 * index;
+    if (!existing.length && (!free.length || (index && slot >= free.length))) continue;
+    existing.forEach(p => p.remove());
+    if (free[slot]) free[slot].after(card);
+    else grid.append(card);
+    index++;
+  }
+}
+
 async function showRelated(params, request) {
   try {
     const res = await fetch('/api/marketplace/related?' + params);
     if (!res.ok) return;
     const products = await res.json();
     if (request !== relatedRequest || !products.length) return;
-    const section = document.getElementById('premiumRelated');
-    const cards = products.slice(0,4).map(p => {
+    const seenTitles = new Set();
+    const seenIds = new Set();
+    const seenLinks = new Set();
+    relatedCards = products.filter(p => {
+      if (!['micro','imp'].includes(p.contentType) || /\b(notes?|solutions?|solved)\b/i.test(p.title)) return false;
+      const title = p.title?.trim().toLowerCase();
+      const link = p.slug || p._id;
+      if (!title || !p._id || seenIds.has(p._id) || seenLinks.has(link) || seenTitles.has(title)) return false;
+      seenTitles.add(title);
+      seenIds.add(p._id);
+      seenLinks.add(link);
+      return true;
+    }).slice(0,4).map(p => {
       const link = document.createElement('a');
       link.href = '/product?id=' + encodeURIComponent(p.slug || p._id);
       link.className = 'paper-premium';
@@ -802,16 +835,18 @@ async function showRelated(params, request) {
       link.querySelector('small').textContent = 'PREMIUM · ' + label[p.contentType];
       link.querySelector('strong').textContent = p.title;
       link.querySelector('b').textContent = '₹' + p.price + ' · View details →';
-      return link;
+      return {card: link, linkedFileIds: p.linkedFileIds || []};
     });
-    section.querySelector('div').replaceChildren(...cards);
-    section.hidden = false;
+    placeRelatedCards();
   } catch { /* Optional recommendations never block free papers. */ }
 }
 
 async function selectSubject(subject, pattern = '2024', strict = false) {
   const request = ++relatedRequest;
-  document.getElementById('premiumRelated').hidden = true;
+  relatedCards = [];
+  allFiles = [];
+  document.getElementById('localSearch').value = '';
+  document.querySelector('#premiumRelated div').replaceChildren();
   const seoPath = currentYear === 'first'
     ? getSeoUrl(currentYear, 'FE', subject)
     : getSeoUrl(currentYear, currentBranch, subject);
@@ -873,6 +908,7 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
       }
     }
 
+    if (request !== relatedRequest) return;
     allFiles = files;
     renderFileGrid(files, 'fileGrid');
     if (request === relatedRequest && files.some(f => String(f.pattern) === pattern)) {
@@ -928,6 +964,7 @@ async function selectSubject(subject, pattern = '2024', strict = false) {
       }
     }
   } catch (e) {
+    if (request !== relatedRequest) return;
     document.getElementById('fileGrid').innerHTML = '<div class="empty-state">Failed to load files.</div>';
   }
 }
@@ -999,7 +1036,7 @@ function renderFileGrid(files, gridId) {
       : '';
 
     return `
-      <div class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${i * 0.05}s;">
+      <div data-file-id="${escHtml(f._id)}" class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${i * 0.05}s;">
         <div class="file-card-header">
           <div class="file-card-header-left">
             <div class="file-icon" onclick="openPdfPreview('${f._id}', '${escHtml(f.originalName || f.subject)}', '${escHtml(f.subject)}', '${escHtml(f.pattern || '2024')}')" style="cursor:pointer;" title="Click to Preview PDF">PDF</div>
@@ -1032,6 +1069,7 @@ function renderFileGrid(files, gridId) {
       </div>
     `;
   }).join('');
+  if (gridId === 'fileGrid') placeRelatedCards();
 }
 
 window.handleViewSolutionClick = async function (solutionUrl, paperName) {

@@ -19,9 +19,9 @@ test('catalog and sitemap share the same published papers', async t => {
   let fail = false;
   t.mock.method(Product,'find',()=>({sort(){return this;},lean:async()=>{
     if (fail) throw new Error('inventory unavailable');
-    return [product];
+    return [product, {...product,_id:'124',slug:'ai-micro',title:'AI Micro',contentType:'micro'}];
   }}));
-  t.mock.method(Product,'countDocuments',async()=>1);
+  t.mock.method(Product,'countDocuments',async()=>2);
   t.mock.method(File,'countDocuments',async filter=>(await File.find(filter).lean()).length);
   t.mock.method(File,'distinct',async key=>docs.map(f=>f[key]));
   t.mock.method(File,'find',q=>({
@@ -39,7 +39,8 @@ test('catalog and sitemap share the same published papers', async t => {
   assert.equal(redirect.status,301);
   assert.equal(redirect.headers.get('location'),'/second-year-mechanical-engineering/universal-human-values');
   const html = await (await get(path)).text();
-  assert.match(html,/id="premiumRelated"[^]*?<a href="\/product\?id=ai-notes">AI notes<\/a>/);
+  assert.doesNotMatch(html,/product\?id=ai-notes/);
+  assert.match(html,/id="premiumRelated"[^]*?<a href="\/product\?id=ai-micro">AI Micro<\/a>/);
   assert.equal(html.split('id="seo-crawler-content"').length,2);
   assert.match(html,/1 exam paper\. Apr 2024/);
   docs.push({...ai, contentType:'regular', _id:77, originalName:'Important Questions Micro', downloadGate:{enabled:true}});

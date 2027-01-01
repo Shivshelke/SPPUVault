@@ -57,4 +57,30 @@ function related(products, files, {year,branch,subject,pattern}) {
   for (const group of groups.values()) if (group.length) selected.push(group.shift());
   return selected.concat(...groups.values()).slice(0,4).map(publicProduct);
 }
-module.exports = { publicProduct, related, years };
+// Subject grids only promote question collections. Keep other marketplace surfaces unchanged.
+function inlineMaterials(products, files, course) {
+  const eligible = products.filter(p => ['micro', 'imp'].includes(p.contentType) &&
+    !/\b(notes?|solutions?|solved)\b/i.test(p.title));
+  const links = new Map();
+  for (const f of files) {
+    if (!f.url || f.downloadGate?.enabled || String(f.pattern) !== course.pattern) continue;
+    try {
+      const url = new URL(f.url, 'https://sppupyq.live');
+      if (url.origin === 'https://sppupyq.live' && url.pathname === '/product') {
+        links.set(String(f._id), url.searchParams.get('id'));
+      }
+    } catch { /* Unrecognized links remain regular file cards. */ }
+  }
+  const editions = new Map();
+  for (const p of related(eligible, files, course)) {
+    const key = normalize(p.title.replace(/\s*[-–—]\s*final\s*$/i, ''));
+    const previous = editions.get(key);
+    const linkedFileIds = previous?.linkedFileIds || [];
+    for (const [fileId, id] of links) {
+      if (id === p._id || id === p.slug) linkedFileIds.push(fileId);
+    }
+    if (!previous || /[-–—]\s*final\s*$/i.test(p.title)) editions.set(key, {...p, linkedFileIds});
+  }
+  return [...editions.values()];
+}
+module.exports = { publicProduct, related, inlineMaterials, years };
