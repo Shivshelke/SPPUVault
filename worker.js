@@ -58,6 +58,7 @@ export default {
     const cacheUrl = new URL(url);
     if (['/robots.txt','/sitemap.xml','/'].includes(url.pathname) || CACHEABLE_PREFIXES.some(p=>url.pathname.startsWith(p)))
       cacheUrl.searchParams.set('rules', 'catalog-v4');
+    if (url.pathname === '/') cacheUrl.searchParams.set('assets', 'webp-woff2-v1');
     const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
     const cached = await caches.default.match(cacheKey).catch(() => null);
     if (cached) {
