@@ -9,6 +9,7 @@ import app from './server.js';
 import db from './utils/db.js';
 import fallback from './utils/publicFallback.js';
 
+app.locals.edge = true;
 const server = createServer((req, res) => db.withRequestDb(req, res, () => app(req, res)));
 server.listen(8080);
 
@@ -43,13 +44,46 @@ function isCacheablePublicSeoRequest(request, url) {
   if (/^\/(?:papers|exams)\/20\d{2}$/.test(p)) {
     return !url.search || /^\?page=(?:[2-9]|[1-9]\d{1,2}|1000)$/.test(url.search);
   }
+  if (p === '/' && url.search)
+    return [...url.searchParams.keys()].every(key =>
+      /^(utm_(source|medium|campaign|term|content|id)|gclid|fbclid|msclkid)$/i.test(key));
   if (url.search) return false;
   return CACHEABLE_EXACT.has(p) || CACHEABLE_PREFIXES.some(pref => p.startsWith(pref));
+}
+
+// Cache only anonymous HTML rendered from a public catalog snapshot.
+// The stored copy outlives its freshness window so expiry never blocks the visitor.
+let refreshingUntil = 0;
+function refreshHome(ctx, key, headers, force = false) {
+  if (!force && refreshingUntil > Date.now()) return;
+  refreshingUntil = Date.now() + 30000;
+  ctx.waitUntil(db.withBackgroundDb(async () => {
+    const html = await app.refreshHome();
+    const copy = new Response(html, {headers});
+    for (const name of ['etag','content-length','content-encoding','age','date','set-cookie'])
+      copy.headers.delete(name);
+    copy.headers.set('cache-control','public, max-age=86400');
+    copy.headers.set('x-home-refresh',String(Date.now()));
+    await caches.default.put(key,copy);
+    refreshingUntil = 0;
+  }).catch(err => console.warn('Homepage refresh failed',err.name)));
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.hostname === 'sppupyq.live' && typeof caches !== 'undefined' &&
+        /^(POST|DELETE|PUT)$/.test(request.method) &&
+        /^\/admin\/(upload|files\/[^/]+(?:\/(pattern|library))?)\/?$/.test(url.pathname)) {
+      const response = await nodeHandler.fetch(request,env,ctx);
+      if (response.ok) {
+        const key = new Request(url.origin+'/?home=summary-v1');
+        ctx.waitUntil(caches.default.match(key).then(page => {
+          if (page) refreshHome(ctx,key,new Headers(page.headers),true);
+        }).catch(err => console.warn('Catalog refresh unavailable',err.name)));
+      }
+      return response;
+    }
     if (!isCacheablePublicSeoRequest(request, url) || typeof caches === 'undefined' || !caches.default) {
       return nodeHandler.fetch(request, env, ctx);
     }
@@ -58,9 +92,23 @@ export default {
     const cacheUrl = new URL(url);
     if (['/robots.txt','/sitemap.xml','/'].includes(url.pathname) || CACHEABLE_PREFIXES.some(p=>url.pathname.startsWith(p)))
       cacheUrl.searchParams.set('rules', 'catalog-v4');
-    if (url.pathname === '/') cacheUrl.searchParams.set('assets', 'webp-woff2-v1');
+    if (url.pathname === '/') {
+      cacheUrl.search = '?home=summary-v1';
+    }
     const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
     const cached = await caches.default.match(cacheKey).catch(() => null);
+    if (url.pathname === '/') {
+      const page = cached || await nodeHandler.fetch(request,env,ctx);
+      if (page.status !== 200 || page.headers.has('set-cookie') ||
+          !page.headers.get('cache-control')?.includes('public')) return page;
+      if (!cached || Date.now()-Number(page.headers.get('x-home-refresh')) >= 300000)
+        refreshHome(ctx,cacheKey,new Headers(page.headers));
+      const result = new Response(page.body,page);
+      result.headers.delete('x-home-refresh');
+      result.headers.delete('age');
+      result.headers.set('cache-control','public, max-age=60, s-maxage=300');
+      return result;
+    }
     if (cached) {
       return cached;
     }

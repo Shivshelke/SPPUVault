@@ -158,6 +158,52 @@ async function generateSeoDirectory() {
       {$group:{_id:{year:'$year',branch:'$branch'}}}
     ]);
 
+    const directoryHtml = renderDirectory(allCombinations);
+    cachedSeoDirectory = directoryHtml;
+    lastSeoDirTime = Date.now();
+    return directoryHtml;
+  } catch (dirErr) {
+    console.error('Directory generation error:', dirErr);
+    return '';
+  }
+}
+
+// ── IndexNow Key Verification & AI Markdown Content Negotiation ───────────────
+const { INDEXNOW_KEY } = require('./utils/indexNow');
+app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => {
+  res.type('text/plain').send(INDEXNOW_KEY);
+});
+
+app.use((req, res, next) => {
+  if (
+    req.method === 'GET' &&
+    req.headers.accept &&
+    req.headers.accept.includes('text/markdown') &&
+    !req.path.startsWith('/api/') &&
+    !req.path.startsWith('/admin/') &&
+    !req.path.startsWith('/student/')
+  ) {
+    const base = getSiteBaseUrl(req);
+    const md = `# SPPUVault — Savitribai Phule Pune University (SPPU) Engineering PYQs & Notes
+
+> Free, organized portal for SPPU Previous Year Question Papers by syllabus and exam session (Insem & Endsem), Handwritten Notes, Solved Micros, and SGPA Calculator.
+
+- **Current URL:** ${base}${req.originalUrl}
+- **Homepage & Browser:** ${base}/
+- **Complete PYQ Drive:** ${base}/sppu-pyq-drive-2024-pattern
+- **SGPA & CGPA Calculator:** ${base}/sgpa-calculator
+- **Marketplace (Topper Notes & Micros):** ${base}/marketplace
+- **Study Guides & Passing Rules:** ${base}/articles
+- **Full AI Directory:** ${base}/llms.txt
+`;
+    res.setHeader('Vary', 'Accept');
+    return res.status(200).type('text/markdown; charset=utf-8').send(md);
+  }
+  next();
+});
+
+// ── Root SEO Route ────────────────────────────────────────────────────────────
+function renderDirectory(allCombinations) {
     const grouped = {};
     for (const { _id: { year, branch } } of allCombinations) {
       if (!grouped[year]) grouped[year] = {
@@ -208,71 +254,39 @@ async function generateSeoDirectory() {
   </details>
 </div>
 `;
-    cachedSeoDirectory = directoryHtml;
-    lastSeoDirTime = Date.now();
     return directoryHtml;
-  } catch (dirErr) {
-    console.error('Directory generation error:', dirErr);
-    return '';
-  }
 }
 
-// ── IndexNow Key Verification & AI Markdown Content Negotiation ───────────────
-const { INDEXNOW_KEY } = require('./utils/indexNow');
-app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => {
-  res.type('text/plain').send(INDEXNOW_KEY);
-});
+// Public counts, exam sessions and branch names only. Replaced after the first successful refresh.
+const seed = require('./utils/homeSeed.json');
+const initialHome = {
+  ...seed,
+  links: seed.sessions.map(y => `<a href="/exams/${y}">${y} exams</a>`).join(' '),
+  directory: renderDirectory(Object.entries(seed.branches).flatMap(([year, names]) =>
+    names.map(branch => ({_id:{year,branch}}))))
+};
 
-app.use((req, res, next) => {
-  if (
-    req.method === 'GET' &&
-    req.headers.accept &&
-    req.headers.accept.includes('text/markdown') &&
-    !req.path.startsWith('/api/') &&
-    !req.path.startsWith('/admin/') &&
-    !req.path.startsWith('/student/')
-  ) {
-    const base = getSiteBaseUrl(req);
-    const md = `# SPPUVault — Savitribai Phule Pune University (SPPU) Engineering PYQs & Notes
-
-> Free, organized portal for SPPU Previous Year Question Papers by syllabus and exam session (Insem & Endsem), Handwritten Notes, Solved Micros, and SGPA Calculator.
-
-- **Current URL:** ${base}${req.originalUrl}
-- **Homepage & Browser:** ${base}/
-- **Complete PYQ Drive:** ${base}/sppu-pyq-drive-2024-pattern
-- **SGPA & CGPA Calculator:** ${base}/sgpa-calculator
-- **Marketplace (Topper Notes & Micros):** ${base}/marketplace
-- **Study Guides & Passing Rules:** ${base}/articles
-- **Full AI Directory:** ${base}/llms.txt
-`;
-    res.setHeader('Vary', 'Accept');
-    return res.status(200).type('text/markdown; charset=utf-8').send(md);
-  }
-  next();
-});
-
-// ── Root SEO Route ────────────────────────────────────────────────────────────
-app.get('/', ensureDbConnected, async (req, res) => {
-  try {
-    const base = getSiteBaseUrl(req);
-    let html = getStaticFile('index.html');
-    const directory = generateSeoDirectory();
-
-    // SSR real paper counts into homepage so non-JS crawlers see real counts (no "0 papers" or skeleton jump)
-    try {
-      const File = require('./models/File');
-      const allFiles = await File.aggregate([
+async function readHome() {
+  await connectDB();
+  const File = require('./models/File');
+  const [allFiles,directory] = await Promise.all([
+    File.aggregate([
           {$match:examFilter},
           {$group:{_id:{year:'$year',pattern:'$pattern',session:{$cond:[{$regexMatch:{input:{$ifNull:['$originalName','']},regex:/^(FE|SE|TE|BE)[-_ ](2019|2024|2025)[-_ ][A-Za-z]{3}[-_ ]20[0-9]{2}/}},{$substrCP:['$originalName',12,4]},null]}},originalName:{$first:'$originalName'},count:{$sum:1}}},
           {$project:{year:'$_id.year',pattern:'$_id.pattern',originalName:1,count:1}}
-        ]);
-      const total = allFiles.reduce((sum, row) => sum + row.count, 0);
-      html = html.replace('<!-- catalog-links -->', catalogLinks(allFiles, false));
-      const counts = { first: 0, second: 0, third: 0, fourth: 0 };
-      allFiles.forEach(f => {
-        if (counts[f.year] !== undefined) counts[f.year]+=f.count;
-      });
-      html = html.replace(
+        ]),
+    generateSeoDirectory()
+  ]);
+  if (!directory || !allFiles.length) throw new Error('Incomplete catalog');
+  const counts = {first:0,second:0,third:0,fourth:0};
+  for (const f of allFiles) if (Object.hasOwn(counts,f.year)) counts[f.year]+=f.count;
+  return {counts, directory, links:catalogLinks(allFiles,false),
+    total:allFiles.reduce((sum,f)=>sum+f.count,0)};
+}
+
+function renderHome(base, {total, counts, links, directory}) {
+    let html = getStaticFile('index.html').replace('<!-- catalog-links -->',links);
+    html = html.replace(
         /<span class="stat-num" id="statTotal"><span class="skeleton"[^>]*><\/span><\/span>/,
         `<span class="stat-num" id="statTotal">${total}</span>`
       );
@@ -280,17 +294,28 @@ app.get('/', ensureDbConnected, async (req, res) => {
         const re = new RegExp(`<div class="year-count" id="count-${yr}">[\\s\\S]*?<\\/div>`);
         html = html.replace(re, `<div class="year-count" id="count-${yr}">${counts[yr]} papers</div>`);
       });
-    } catch (_) {}
-
-    html = html.replace('<div id="seo-links-directory"></div>', await directory);
+    html = html.replace('<div id="seo-links-directory"></div>', directory);
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     html = html.replace(/https:\/\/sppuvault\.com/g, base);
-    if (!String(req.headers.host || '').includes('workers.dev')) {
-      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
-    }
-    res.type('html').send(html);
-  } catch (err) {
-    fallback.send(req, res);
+    return html;
+}
+
+let snapshot = initialHome;
+let nextUpdate = 0;
+app.refreshHome = async () => {
+  lastSeoDirTime = 0;
+  snapshot = await readHome();
+  return renderHome('https://sppupyq.live', snapshot);
+};
+
+app.get('/', (req,res) => {
+  if (!process.env.MONGODB_URI) return fallback.send(req, res);
+  res.setHeader('Cache-Control','public, max-age=60, s-maxage=300');
+  res.type('html').send(renderHome(getSiteBaseUrl(req), snapshot));
+  // Workers schedule their own isolated background job through waitUntil.
+  if (!app.locals.edge && Date.now() >= nextUpdate) {
+    nextUpdate = Date.now()+300000;
+    setImmediate(() => app.refreshHome().catch(() => { nextUpdate = Date.now()+30000; }));
   }
 });
 
@@ -829,7 +854,15 @@ ${cleanedEntries.map(([url, meta]) => `  <url>
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/auth', require('./routes/auth'));
 app.use('/api', ensureDbConnected, require('./routes/api'));
-app.use('/admin', ensureDbConnected, require('./routes/admin'));
+app.use('/admin', ensureDbConnected, (req,res,next) => {
+  if (!app.locals.edge && /^(POST|DELETE|PUT)$/.test(req.method) &&
+      /^\/(upload|files\/[^/]+(?:\/(pattern|library))?)\/?$/.test(req.path)) {
+    res.once('finish', () => {
+      if (res.statusCode < 300) app.refreshHome().catch(() => { nextUpdate = 0; });
+    });
+  }
+  next();
+}, require('./routes/admin'));
 app.use('/student', ensureDbConnected, require('./routes/student'));
 app.use('/api/marketplace', ensureDbConnected, require('./routes/marketplace'));
 app.use('/api/payment', ensureDbConnected, require('./routes/payment'));

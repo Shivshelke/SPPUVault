@@ -586,6 +586,10 @@ function createModel(collectionName, defaultData = {}) {
 
 module.exports = {
   withRequestDb,
+  // Background tasks must own their sockets beyond the HTTP response lifetime.
+  withBackgroundDb: task => requests.run({}, async () => {
+    try { return await task(); } finally { await resetDb(); }
+  }),
   getClient,
   getDb,
   connectDB,
