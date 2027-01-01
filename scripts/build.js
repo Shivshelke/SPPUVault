@@ -14,7 +14,7 @@ write('utils/staticFiles.js', read('utils/staticFiles.js').replace(
 ));
 
 const assets = ['/', '/offline.html', '/sgpa-calculator',
-  ...new Set(Array.from((home + calculator).matchAll(/(?:src|href)="(\/(?:css|js|fonts)\/[^"]+)"/g), m => m[1]))];
+  ...new Set(Array.from((home + calculator).matchAll(/(?:src|href)="(\/(?:css|js|fonts|assets\/versioned)\/[^"]+)"/g), m => m[1]))];
 const hash = createHash('sha256').update(JSON.stringify(assets)).update(home).update(calculator);
 for (const asset of assets.slice(1)) {
   if (asset !== '/sgpa-calculator') hash.update(fs.readFileSync('public' + asset.split('?')[0]));

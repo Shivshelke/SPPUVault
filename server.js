@@ -616,6 +616,10 @@ app.use((req, res, next) => {
 });
 
 // ── Static files ──────────────────────────────────────────────────────────────
+// Only immutable files with a new filename on every revision.
+app.use('/assets/versioned', express.static(path.join(BASE_DIR, 'public/assets/versioned'), {
+  maxAge: '1y', immutable: true, index: false
+}));
 app.use(express.static(path.join(BASE_DIR, 'public'), { extensions: ['html'] }));
 
 // ── SEO Files ─────────────────────────────────────────────────────────────────
